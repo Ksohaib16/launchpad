@@ -1,3 +1,17 @@
+import Link from "next/link";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { EventsList } from "@/components/events/events-list";
+import { Button } from "@/components/ui/button";
+
 export default function EventsPage() {
-  return <h1 className="text-2xl font-semibold tracking-tight">Events</h1>;
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Events" description="Create and manage your events.">
+        <Button nativeButton={false} render={<Link href="/events/new" />}>
+          New event
+        </Button>
+      </PageHeader>
+      <EventsList />
+    </div>
+  );
 }

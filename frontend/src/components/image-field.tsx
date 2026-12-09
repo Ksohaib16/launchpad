@@ -2,7 +2,6 @@
 
 import { ImageIcon, Trash2Icon } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useMemo } from "react";
 import {
   Controller,
   type Control,
@@ -16,18 +15,21 @@ import {
   FieldError,
   FieldLabel,
 } from "@/components/ui/field";
+import { useImageUrl } from "@/hooks/use-image-url";
 
-interface LogoFieldProps<T extends FieldValues> {
+export const IMAGE_HINT = "PNG, JPG or WebP, up to 2 MB.";
+
+interface ImageFieldProps<T extends FieldValues> {
   control: Control<T>;
   name: Path<T>;
   label: string;
 }
 
-export function LogoField<T extends FieldValues>({
+export function ImageField<T extends FieldValues>({
   control,
   name,
   label,
-}: LogoFieldProps<T>) {
+}: ImageFieldProps<T>) {
   return (
     <Controller
       name={name}
@@ -37,7 +39,7 @@ export function LogoField<T extends FieldValues>({
           <FieldLabel htmlFor={name}>{label}</FieldLabel>
           <div className="flex items-center gap-4">
             <div className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-card text-muted-foreground shadow-xs">
-              <LogoPreview file={field.value} />
+              <ImagePreview file={field.value} />
             </div>
             <div className="flex flex-col gap-1">
               <Button
@@ -47,32 +49,28 @@ export function LogoField<T extends FieldValues>({
                 nativeButton={false}
                 render={<label htmlFor={name} />}
               >
-                {field.value ? "Change logo" : "Upload logo"}
+                {field.value ? "Change" : "Upload"} {label.toLowerCase()}
               </Button>
-              <FieldDescription className="text-[10px]">PNG, JPG or WebP, up to 2 MB.</FieldDescription>
+              <FieldDescription className="text-[10px]">
+                {IMAGE_HINT}
+              </FieldDescription>
             </div>
             {field.value && (
               <Button
                 variant="destructive"
                 size="icon-sm"
                 className="ml-auto"
-                aria-label="Remove logo"
+                aria-label={`Remove ${label.toLowerCase()}`}
                 onClick={() => field.onChange(undefined)}
               >
                 <Trash2Icon />
               </Button>
             )}
           </div>
-          <input
+          <ImageFileInput
             id={name}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="sr-only"
-            aria-invalid={fieldState.invalid}
-            onChange={(event) => {
-              field.onChange(event.target.files?.[0]);
-              event.target.value = "";
-            }}
+            invalid={fieldState.invalid}
+            onChange={field.onChange}
           />
           {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
         </Field>
@@ -81,22 +79,34 @@ export function LogoField<T extends FieldValues>({
   );
 }
 
-function LogoPreview({ file }: { file?: File }) {
-  const url = useMemo(
-    () => (file ? URL.createObjectURL(file) : undefined),
-    [file],
-  );
-
-  useEffect(() => {
-    return () => {
-      if (url) {
-        URL.revokeObjectURL(url);
-      }
-    };
-  }, [url]);
-
+function ImagePreview({ file }: { file?: File }) {
+  const url = useImageUrl(file);
   if (!url) {
     return <ImageIcon className="size-5" />;
   }
   return <Image src={url} alt="" fill unoptimized className="object-cover" />;
+}
+
+export function ImageFileInput({
+  id,
+  invalid,
+  onChange,
+}: {
+  id: string;
+  invalid?: boolean;
+  onChange: (file?: File) => void;
+}) {
+  return (
+    <input
+      id={id}
+      type="file"
+      accept="image/png,image/jpeg,image/webp"
+      className="sr-only"
+      aria-invalid={invalid}
+      onChange={(event) => {
+        onChange(event.target.files?.[0]);
+        event.target.value = "";
+      }}
+    />
+  );
 }

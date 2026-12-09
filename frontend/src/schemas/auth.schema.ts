@@ -1,7 +1,5 @@
 import { z } from "zod";
-
-export const LOGO_TYPES = ["image/jpeg", "image/png", "image/webp"];
-export const MAX_LOGO_SIZE = 2 * 1024 * 1024;
+import { imageFile } from "@/schemas/image.schema";
 
 const email = z.email("Enter a valid email address").trim().toLowerCase();
 
@@ -17,11 +15,7 @@ export const signUpSchema = z.object({
     .min(8, "Use at least 8 characters")
     .max(128, "Use at most 128 characters"),
   description: z.string().trim().max(1000).optional(),
-  logo: z
-    .instanceof(File)
-    .refine((file) => LOGO_TYPES.includes(file.type), "Use a PNG, JPG or WebP image")
-    .refine((file) => file.size <= MAX_LOGO_SIZE, "Use an image up to 2 MB")
-    .optional(),
+  logo: imageFile.optional(),
 });
 export type SignUpInput = z.infer<typeof signUpSchema>;
 

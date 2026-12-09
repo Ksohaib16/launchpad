@@ -24,6 +24,7 @@ model User {
   updatedAt    DateTime     @updatedAt
   sessions     Session[]
   emailTokens  EmailToken[]
+  events       Event[]
 }
 
 model Session {
@@ -50,4 +51,49 @@ model EmailToken {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+enum EventCategory {
+  CONFERENCE
+  WORKSHOP
+  MEETUP
+  WEBINAR
+  HACKATHON
+  CULTURAL
+  SPORTS
+  OTHER
+}
+
+enum EventMode {
+  OFFLINE
+  ONLINE
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model Event {
+  id            String        @id @default(uuid()) @db.Uuid
+  userId        String        @db.Uuid
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  description   String
+  category      EventCategory
+  mode          EventMode
+  location      String
+  startsAt      DateTime
+  endsAt        DateTime
+  organizerName String
+  contactEmail  String
+  contactPhone  String
+  bannerKey     String?
+  logoKey       String?
+  galleryKeys   String[]      @default([])
+  status        EventStatus   @default(DRAFT)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([userId, startsAt])
 }

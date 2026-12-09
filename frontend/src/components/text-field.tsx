@@ -20,12 +20,13 @@ interface TextFieldProps<T extends FieldValues> {
   control: Control<T>;
   name: Path<T>;
   label: string;
-  type?: "text" | "email" | "tel" | "password";
+  type?: "text" | "email" | "tel" | "password" | "date" | "time";
   autoComplete?: string;
   placeholder?: string;
   description?: string;
   multiline?: boolean;
   optional?: boolean;
+  min?: string;
 }
 
 export function TextField<T extends FieldValues>({
@@ -38,6 +39,7 @@ export function TextField<T extends FieldValues>({
   description,
   multiline,
   optional,
+  min,
 }: TextFieldProps<T>) {
   return (
     <Controller
@@ -76,6 +78,7 @@ export function TextField<T extends FieldValues>({
               <Input
                 {...inputProps}
                 type={type}
+                min={min}
               />
             )}
             {description && <FieldDescription>{description}</FieldDescription>}

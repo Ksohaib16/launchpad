@@ -12,9 +12,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider open={pinned || hovered} onOpenChange={setPinned}>
       <AppSidebar onHoverChange={setHovered} />
-      <SidebarInset className="border md:m-3 md:ml-0 md:min-h-[calc(100svh-(--spacing(6)))] md:rounded-2xl">
+      <SidebarInset className="h-svh overflow-hidden border md:m-3 md:ml-0 md:h-[calc(100svh-(--spacing(6)))] md:rounded-2xl">
         <AppHeader />
-        <div className="flex flex-1 flex-col p-6">{children}</div>
+        <div className="flex flex-1 flex-col overflow-y-auto p-6">
+          {children}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

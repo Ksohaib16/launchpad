@@ -1,10 +1,9 @@
 "use client";
 
 import { LogOutIcon, MoonStarIcon, SunMediumIcon } from "lucide-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { navItems } from "@/components/dashboard/nav-items";
+import { Suspense } from "react";
+import { ActiveNavMenu, NavMenu } from "@/components/dashboard/nav-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Sidebar,
@@ -24,7 +23,6 @@ export function AppSidebar({
 }: {
   onHoverChange: (hovered: boolean) => void;
 }) {
-  const pathname = usePathname();
   const { data: user } = useMe();
   const logout = useLogout();
   const { resolvedTheme, setTheme } = useTheme();
@@ -53,20 +51,9 @@ export function AppSidebar({
       <SidebarContent className="gap-0 overflow-x-hidden">
         <SidebarGroup>
           <SidebarGroupContent>
-            <SidebarMenu>
-              {navItems.map((item) => (
-                <SidebarMenuItem key={item.url}>
-                  <SidebarMenuButton
-                    tooltip={item.title}
-                    isActive={pathname.startsWith(item.url)}
-                    render={<Link href={item.url} />}
-                  >
-                    <item.icon />
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
+            <Suspense fallback={<NavMenu />}>
+              <ActiveNavMenu />
+            </Suspense>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
@@ -84,6 +71,7 @@ export function AppSidebar({
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip="Toggle theme"
+              aria-label="Toggle theme"
               className="w-8 shrink-0 justify-center"
               onClick={() =>
                 setTheme(resolvedTheme === "dark" ? "light" : "dark")

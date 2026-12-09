@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AuthHeading } from "@/components/auth/auth-heading";
 import { FormAlert } from "@/components/form-alert";
 import { useForm } from "react-hook-form";
-import { LogoField } from "@/components/logo-field";
+import { ImageField } from "@/components/image-field";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
@@ -42,7 +42,7 @@ export function SignUpForm() {
       <form noValidate onSubmit={form.handleSubmit(onSubmit)}>
         <FieldGroup className="gap-4">
           <FormAlert message={form.formState.errors.root?.message} />
-          <LogoField control={form.control} name="logo" label="Logo" />
+          <ImageField control={form.control} name="logo" label="Logo" />
           <FieldGroup className="grid sm:grid-cols-2">
             <TextField
               control={form.control}
