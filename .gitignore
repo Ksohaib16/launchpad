@@ -12,6 +12,9 @@ next-env.d.ts
 # prisma generated client
 backend/src/generated/
 
+# uploaded files (local storage disk)
+backend/storage/
+
 # testing
 coverage/
 

@@ -3,16 +3,18 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client.js';
 
+const omit = { user: { passwordHash: true } } as const;
+
 @Injectable()
 export class PrismaService
-  extends PrismaClient
+  extends PrismaClient<{ adapter: PrismaPg; omit: typeof omit }>
   implements OnModuleInit, OnModuleDestroy
 {
   constructor(configService: ConfigService) {
     const adapter = new PrismaPg({
       connectionString: configService.getOrThrow<string>('DATABASE_URL'),
     });
-    super({ adapter });
+    super({ adapter, omit });
   }
 
   async onModuleInit() {
