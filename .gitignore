@@ -9,6 +9,9 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 
+# prisma generated client
+backend/src/generated/
+
 # testing
 coverage/
 
