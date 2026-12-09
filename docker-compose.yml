@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:19
+    container_name: launchpad-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: launchpad_user
+      POSTGRES_PASSWORD: 12345678
+      POSTGRES_DB: launchpad_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - launchpad_postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U launchpad_user -d launchpad_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  launchpad_postgres_data:
