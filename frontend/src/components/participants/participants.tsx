@@ -19,6 +19,7 @@ const NO_FILTERS: ParticipantFilters = {
   ticketId: "",
   from: "",
   to: "",
+  checkedIn: "",
 };
 
 export function Participants() {
