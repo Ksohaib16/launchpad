@@ -129,7 +129,7 @@ function BannerPicker({
     return (
       <label
         htmlFor={inputId}
-        className="flex aspect-3/1 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/40 px-4 text-center transition-colors hover:bg-muted"
+        className="flex aspect-video w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/40 px-4 pb-10 text-center transition-colors hover:bg-muted sm:aspect-3/1 sm:pb-0"
       >
         <span className="flex size-10 items-center justify-center rounded-full border bg-card text-muted-foreground shadow-xs">
           <UploadIcon className="size-4" />

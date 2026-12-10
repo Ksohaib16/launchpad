@@ -1,16 +1,7 @@
 "use client";
 
-import { ArrowRightIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Stat } from "@/components/stat";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,20 +27,9 @@ export function EventStats() {
     <Card>
       <CardHeader className="border-b">
         <CardTitle>Registrations</CardTitle>
-        <CardAction>
-          <Button
-            variant="outline"
-            size="sm"
-            nativeButton={false}
-            render={<Link href={`/events/${event.id}/participants`} />}
-          >
-            View participants
-            <ArrowRightIcon data-icon="inline-end" />
-          </Button>
-        </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <Stat label="Total registrations" value={event.registrationCount} />
           <Stat label="Seats remaining" value={event.seatsLeft} />
         </div>

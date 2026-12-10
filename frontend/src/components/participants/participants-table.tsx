@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import {
   Table,
   TableBody,
@@ -7,7 +6,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatCheckIn, formatDateTime } from "@/lib/dates";
 import type { Participant } from "@/types/participant";
+
+// Hidden on phones; the details panel shows them.
+const desktopOnly = "max-sm:hidden";
 
 export function ParticipantsTable({
   participants,
@@ -22,34 +25,42 @@ export function ParticipantsTable({
         <TableHeader>
           <TableRow>
             <TableHead className="pl-4">Name</TableHead>
-            <TableHead>Phone</TableHead>
-            <TableHead>Ticket</TableHead>
-            <TableHead>Registered</TableHead>
-            <TableHead className="pr-4">ID</TableHead>
+            <TableHead className={desktopOnly}>Phone</TableHead>
+            <TableHead className={desktopOnly}>Ticket</TableHead>
+            <TableHead className={desktopOnly}>Registered</TableHead>
+            <TableHead>Checked in</TableHead>
+            <TableHead className={`pr-4 ${desktopOnly}`}>ID</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {participants.map((participant) => (
             <TableRow key={participant.id}>
-              <TableCell className="pl-4">
+              {/* max-w-0 + w-full: the name column gets the space left over,
+                  so long emails end with "…" instead of pushing columns out. */}
+              <TableCell className="w-full max-w-0 pl-4">
                 {/* A button, so keyboards can open it. */}
                 <button
                   type="button"
-                  className="flex flex-col text-left after:absolute after:inset-0"
+                  className="flex w-full flex-col text-left after:absolute after:inset-0"
                   onClick={() => onOpen(participant)}
                 >
-                  <span className="font-medium">{participant.name}</span>
-                  <span className="text-muted-foreground">
+                  <span className="truncate font-medium">
+                    {participant.name}
+                  </span>
+                  <span className="truncate text-muted-foreground">
                     {participant.email}
                   </span>
                 </button>
               </TableCell>
-              <TableCell>{participant.phone}</TableCell>
-              <TableCell>{participant.ticket.name}</TableCell>
-              <TableCell>
-                {format(participant.createdAt, "d MMM, h:mm a")}
+              <TableCell className={desktopOnly}>{participant.phone}</TableCell>
+              <TableCell className={desktopOnly}>
+                {participant.ticket.name}
               </TableCell>
-              <TableCell className="pr-4 font-mono">
+              <TableCell className={desktopOnly}>
+                {formatDateTime(participant.createdAt)}
+              </TableCell>
+              <TableCell>{formatCheckIn(participant.checkedInAt)}</TableCell>
+              <TableCell className={`pr-4 font-mono ${desktopOnly}`}>
                 {participant.code}
               </TableCell>
             </TableRow>

@@ -119,7 +119,6 @@ const schedule = (event: OrgEvent, card: ColumnStyle) => {
     heading(format(at(share), "h:mm a"), "label"),
     text(session, { muted: "no" }),
   ]);
-  // A line between sessions.
   const content = sessions.flatMap((blocks, index) =>
     index === 0 ? blocks : [separator(), ...blocks],
   );
@@ -201,14 +200,7 @@ function spotlight(event: OrgEvent): Content {
     section([
       grid(
         "3",
-        column(
-          [
-            cover(event, "1540575467063-178a50c2df87"),
-            ...divider("Contact"),
-            contact(),
-          ],
-          { sticky: "yes" },
-        ),
+        column([cover(event, "1540575467063-178a50c2df87")], { sticky: "yes" }),
         column(
           [
             heading(`Community event · ${place(event)}`, "label"),
@@ -248,6 +240,8 @@ function spotlight(event: OrgEvent): Content {
             ...venue(event),
             ...divider("FAQs"),
             ...faqs(),
+            ...divider("Contact"),
+            contact(),
           ],
           { span: "2", padding: "sm" },
         ),

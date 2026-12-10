@@ -36,15 +36,18 @@ export function EventRow({ event }: { event: OrgEvent }) {
       <DateBlock iso={event.startsAt} />
       <Thumbnail event={event} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <Link
-          href={eventUrl}
-          className="truncate font-medium after:absolute after:inset-0"
-        >
-          {event.name}
-        </Link>
+        <div className="flex min-w-0 items-center gap-2">
+          <Link
+            href={eventUrl}
+            className="truncate font-medium after:absolute after:inset-0"
+          >
+            {event.name}
+          </Link>
+          <StatusPill status={event.status} />
+        </div>
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <ClockIcon className="size-3.5" />
+            <ClockIcon className="size-3.5 shrink-0" />
             {format(event.startsAt, "EEE")},{" "}
             {formatTimeRange(event.startsAt, event.endsAt)}
           </span>
@@ -63,7 +66,6 @@ export function EventRow({ event }: { event: OrgEvent }) {
       <Badge variant="secondary" className="max-md:hidden">
         {categoryLabel(event.category)}
       </Badge>
-      <StatusPill status={event.status} />
       <DropdownMenu>
         <DropdownMenuTrigger
           render={

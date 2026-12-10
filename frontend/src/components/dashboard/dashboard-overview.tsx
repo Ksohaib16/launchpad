@@ -19,7 +19,7 @@ export function DashboardOverview() {
   const { totals } = dashboard;
   return (
     <div className="flex flex-col gap-8">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">
         <Stat label="Total events" value={totals.events} />
         <Stat label="Active events" value={totals.active} />
         <Stat label="Total registrations" value={totals.registrations} />

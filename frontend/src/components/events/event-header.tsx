@@ -22,7 +22,7 @@ export function EventHeader() {
   return (
     <div className="flex flex-col gap-4">
       <BackLink href="/events">Events</BackLink>
-      <div className="flex items-start gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex items-center gap-3">
             <h1 className="truncate text-2xl font-semibold tracking-tight">
@@ -36,18 +36,21 @@ export function EventHeader() {
             {event.mode === "ONLINE" ? "Online" : event.location}
           </p>
         </div>
-        {event.currentPageId && (
-          <Button
-            variant="outline"
-            nativeButton={false}
-            render={<Link href={`/events/${event.id}/preview`} />}
-          >
-            <EyeIcon data-icon="inline-start" />
-            Preview
-          </Button>
-        )}
-        <PublishButton event={event} />
-        <EventActions event={event} />
+        <div className="flex flex-wrap gap-2">
+          {event.currentPageId && (
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href={`/events/${event.id}/preview`} />}
+            >
+              <EyeIcon data-icon="inline-start" />
+              {/* Icon only on phones, so the buttons fit on one line. */}
+              <span className="max-sm:sr-only">Preview</span>
+            </Button>
+          )}
+          <PublishButton event={event} />
+          <EventActions event={event} />
+        </div>
       </div>
     </div>
   );
