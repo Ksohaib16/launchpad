@@ -29,3 +29,13 @@ export interface RegistrationInput {
   phone: string;
   answers: Record<string, string | string[]>;
 }
+
+// What the server returns once someone is registered.
+export interface Registration {
+  // The short registration ID, like "K7QM-29XD".
+  code: string;
+  name: string;
+  email: string;
+  // The ticket type's name.
+  ticket: string;
+}

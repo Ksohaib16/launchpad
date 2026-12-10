@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, type Control } from "react-hook-form";
 import { CheckboxesField, RadioField } from "@/components/choice-field";
+import { FormAlert } from "@/components/form-alert";
 import { SelectField } from "@/components/select-field";
 import {
   TicketField,
@@ -10,6 +11,7 @@ import {
 } from "@/components/registration/ticket-field";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   FieldDescription,
   FieldGroup,
@@ -17,13 +19,17 @@ import {
   FieldSeparator,
   FieldSet,
 } from "@/components/ui/field";
+import { showServerErrors } from "@/lib/form-errors";
 import { registrationSchema } from "@/schemas/form.schema";
 import type { FormField, RegistrationInput } from "@/types/form";
+
+// Returns a promise when it saves, so the form can wait and show its errors.
+export type SubmitRegistration = (input: RegistrationInput) => unknown;
 
 interface RegistrationFormProps {
   tickets: TicketOption[];
   fields: FormField[];
-  onSubmit: (input: RegistrationInput) => void;
+  onSubmit: SubmitRegistration;
 }
 
 export function RegistrationForm({
@@ -48,12 +54,17 @@ export function RegistrationForm({
     },
   });
 
+  const submit = form.handleSubmit(async (input) => {
+    try {
+      await onSubmit(input);
+    } catch (error) {
+      // The server's reasons show on their fields, or above the button.
+      showServerErrors(form, error as Error);
+    }
+  });
+
   return (
-    <form
-      onSubmit={form.handleSubmit(onSubmit)}
-      className="flex flex-col gap-8"
-      noValidate
-    >
+    <form onSubmit={submit} className="flex flex-col gap-8" noValidate>
       {tickets.length > 1 && (
         <>
           <TicketField control={form.control} tickets={tickets} />
@@ -107,7 +118,14 @@ export function RegistrationForm({
         </>
       )}
 
-      <Button type="submit" size="xl" className="w-full">
+      <FormAlert message={form.formState.errors.root?.message} />
+      <Button
+        type="submit"
+        size="xl"
+        className="w-full"
+        disabled={form.formState.isSubmitting}
+      >
+        {form.formState.isSubmitting && <Spinner data-icon="inline-start" />}
         Register
       </Button>
     </form>

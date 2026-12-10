@@ -13,4 +13,26 @@ export class EmailService {
       context: { url: resetUrl },
     });
   }
+
+  async sendRegistrationConfirmation(
+    to: string,
+    details: RegistrationEmailDetails,
+  ) {
+    await this.mailer.send({
+      to,
+      subject: `You're registered for ${details.eventName}`,
+      template: 'registration-confirmed',
+      context: details,
+    });
+  }
+}
+
+export interface RegistrationEmailDetails {
+  name: string;
+  eventName: string;
+  code: string;
+  ticket: string;
+  when: string;
+  place: string;
+  eventUrl: string;
 }

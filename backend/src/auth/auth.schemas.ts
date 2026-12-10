@@ -1,14 +1,10 @@
 import { z } from 'zod';
-
-const email = z.email().trim().toLowerCase();
+import { email, phone } from '../common/schemas.js';
 
 export const signUpSchema = z.object({
   name: z.string().trim().min(1).max(100),
   email,
-  phone: z
-    .string()
-    .trim()
-    .regex(/^\+?[0-9 -]{7,20}$/, 'Invalid phone number'),
+  phone,
   password: z.string().min(8).max(128),
   description: z
     .string()

@@ -7,10 +7,11 @@ import { z } from 'zod';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
-import { validationError } from './common/validation-error.js';
+import { schemaIssuesError } from './common/validation-error.js';
 import { EventsModule } from './events/events.module.js';
 import { EmailModule } from './mail/email.module.js';
 import { PagesModule } from './pages/pages.module.js';
+import { RegistrationsModule } from './registrations/registrations.module.js';
 import { FilesModule } from './storage/files.module.js';
 import { createStorageOptions } from './storage/storage.config.js';
 import { TicketsModule } from './tickets/tickets.module.js';
@@ -26,6 +27,8 @@ import { UsersModule } from './users/users.module.js';
         APP_URL: z.url(),
         SMTP_URL: z.url().optional(),
         MAIL_FROM: z.string().default('LaunchPad <no-reply@launchpad.test>'),
+        // Event times in emails are shown in this time zone.
+        TIME_ZONE: z.string().default('Asia/Kolkata'),
       }),
     }),
     EmailModule,
@@ -51,6 +54,7 @@ import { UsersModule } from './users/users.module.js';
     EventsModule,
     PagesModule,
     TicketsModule,
+    RegistrationsModule,
   ],
   controllers: [AppController],
   providers: [
@@ -58,17 +62,7 @@ import { UsersModule } from './users/users.module.js';
     {
       provide: APP_PIPE,
       useValue: new StandardSchemaValidationPipe({
-        exceptionFactory: (issues) =>
-          validationError(
-            issues.map((issue) => ({
-              path: issue.path
-                ?.map((segment) =>
-                  typeof segment === 'object' ? segment.key : segment,
-                )
-                .join('.'),
-              message: issue.message,
-            })),
-          ),
+        exceptionFactory: (issues) => schemaIssuesError(issues),
       }),
     },
   ],

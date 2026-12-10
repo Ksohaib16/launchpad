@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { dateTime } from '../common/schemas.js';
+import { dateTime, email, phone } from '../common/schemas.js';
 import {
   EventCategory,
   EventMode,
@@ -18,11 +18,8 @@ export const eventSchema = z
     startsAt: dateTime,
     endsAt: dateTime,
     organizerName: z.string().trim().min(1).max(150),
-    contactEmail: z.email().trim().toLowerCase(),
-    contactPhone: z
-      .string()
-      .trim()
-      .regex(/^\+?[0-9 -]{7,20}$/, 'Invalid phone number'),
+    contactEmail: email,
+    contactPhone: phone,
   })
   .refine((event) => event.endsAt > event.startsAt, {
     path: ['endsAt'],
@@ -78,6 +75,8 @@ const formFieldSchema = z
       field.min === null || field.max === null || field.min <= field.max,
     { path: ['max'], message: 'Max must be at least the min' },
   );
+
+export type FormField = z.infer<typeof formFieldSchema>;
 
 export const eventFormSchema = z.object({
   fields: z

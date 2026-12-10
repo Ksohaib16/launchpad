@@ -108,6 +108,7 @@ model Event {
   currentPageId        String?          @unique @db.Uuid
   currentPage          LandingPage?     @relation("CurrentPage", fields: [currentPageId], references: [id], onDelete: SetNull)
   tickets              TicketCategory[]
+  registrations        Registration[]
   // Most people the event takes across all ticket types. Null: no limit
   // beyond each type's seats.
   capacity             Int?
@@ -130,16 +131,17 @@ enum TicketType {
 
 // A ticket type people pick when they register, with its own seats.
 model TicketCategory {
-  id          String     @id @default(uuid()) @db.Uuid
-  eventId     String     @db.Uuid
-  event       Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  name        String
-  description String     @default("")
-  type        TicketType @default(FREE)
-  seats       Int
+  id            String         @id @default(uuid()) @db.Uuid
+  eventId       String         @db.Uuid
+  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name          String
+  description   String         @default("")
+  type          TicketType     @default(FREE)
+  seats         Int
   // Seats already taken by registrations.
-  taken       Int        @default(0)
-  position    Int
+  taken         Int            @default(0)
+  position      Int
+  registrations Registration[]
 
   @@index([eventId, position])
 }
@@ -156,4 +158,35 @@ model LandingPage {
   currentFor Event?   @relation("CurrentPage")
 
   @@index([eventId])
+}
+
+// Only confirmed for now; paid tickets would add a pending status before
+// payment.
+enum RegistrationStatus {
+  CONFIRMED
+}
+
+// One person's registration for an event, with everything they submitted.
+model Registration {
+  id        String             @id @default(uuid()) @db.Uuid
+  // The short code people see and quote, like "K7QM-29XD".
+  code      String             @unique
+  eventId   String             @db.Uuid
+  event     Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  ticketId  String             @db.Uuid
+  ticket    TicketCategory     @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  name      String
+  email     String
+  phone     String
+  // Answers to the event's own questions, by question id.
+  answers   Json               @default("{}")
+  // The questions as they were when this person registered, so later
+  // changes to the form don't change what their answers mean.
+  questions Json               @default("[]")
+  status    RegistrationStatus @default(CONFIRMED)
+  createdAt DateTime           @default(now())
+
+  // One registration per email for each event.
+  @@unique([eventId, email])
+  @@index([eventId, createdAt])
 }

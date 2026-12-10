@@ -2,14 +2,18 @@
 
 import { ArrowLeftIcon, InfoIcon } from "lucide-react";
 import Link from "next/link";
-import { RegistrationForm } from "@/components/registration/registration-form";
+import { RegistrationConfirmed } from "@/components/registration/registration-confirmed";
+import {
+  RegistrationForm,
+  type SubmitRegistration,
+} from "@/components/registration/registration-form";
 import { EventSummary } from "@/components/landing/blocks/event-info";
 import { LandingShell } from "@/components/landing/landing-shell";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { registrationClosedReason, ticketOptions } from "@/lib/tickets";
 import type { OrgEvent } from "@/types/event";
-import type { RegistrationInput } from "@/types/form";
+import type { Registration } from "@/types/form";
 import type { LandingRoot } from "@/types/landing";
 
 export function RegisterPage({
@@ -17,6 +21,7 @@ export function RegisterPage({
   theme,
   preview = false,
   backHref,
+  registered,
   onSubmit,
 }: {
   event: OrgEvent;
@@ -25,7 +30,9 @@ export function RegisterPage({
   backHref?: string;
   // The organizer's preview shows the form even when registration is closed.
   preview?: boolean;
-  onSubmit: (input: RegistrationInput) => void;
+  // Once set, the confirmation shows in place of the form.
+  registered?: Registration | null;
+  onSubmit: SubmitRegistration;
 }) {
   const closedReason = registrationClosedReason(event);
 
@@ -50,16 +57,13 @@ export function RegisterPage({
         </div>
         <Card className="light rounded-3xl shadow-2xl shadow-black/10 [--card-spacing:--spacing(6)] sm:[--card-spacing:--spacing(8)]">
           <CardContent className="flex flex-col gap-6">
-            {closedReason && (
-              <Alert>
-                <InfoIcon />
-                <AlertTitle>{closedReason}</AlertTitle>
-              </Alert>
-            )}
-            {(preview || !closedReason) && (
-              <RegistrationForm
-                tickets={ticketOptions(event)}
-                fields={event.formFields}
+            {registered ? (
+              <RegistrationConfirmed registration={registered} />
+            ) : (
+              <RegistrationArea
+                event={event}
+                preview={preview}
+                closedReason={closedReason}
                 onSubmit={onSubmit}
               />
             )}
@@ -67,5 +71,36 @@ export function RegisterPage({
         </Card>
       </div>
     </LandingShell>
+  );
+}
+
+// The form, with the reason when registration isn't open.
+function RegistrationArea({
+  event,
+  preview,
+  closedReason,
+  onSubmit,
+}: {
+  event: OrgEvent;
+  preview: boolean;
+  closedReason: string | null;
+  onSubmit: SubmitRegistration;
+}) {
+  return (
+    <>
+      {closedReason && (
+        <Alert>
+          <InfoIcon />
+          <AlertTitle>{closedReason}</AlertTitle>
+        </Alert>
+      )}
+      {(preview || !closedReason) && (
+        <RegistrationForm
+          tickets={ticketOptions(event)}
+          fields={event.formFields}
+          onSubmit={onSubmit}
+        />
+      )}
+    </>
   );
 }
