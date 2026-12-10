@@ -9,7 +9,7 @@ export function createStorageOptions(
     default: 'public',
     disks: {
       public: new LocalDisk({
-        root: 'storage/public',
+        root: config.getOrThrow<string>('STORAGE_ROOT'),
         publicUrl: `${appUrl}/api/files`,
       }),
     },

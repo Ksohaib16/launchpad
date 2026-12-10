@@ -30,6 +30,8 @@ import { UsersModule } from './users/users.module.js';
         MAIL_FROM: z.string().default('LaunchPad <no-reply@launchpad.test>'),
         // Event times in emails are shown in this time zone.
         TIME_ZONE: z.string().default('Asia/Kolkata'),
+        // Where uploaded images are kept. On Azure: /home/storage (survives redeploys).
+        STORAGE_ROOT: z.string().default('storage/public'),
       }),
     }),
     EmailModule,
