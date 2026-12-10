@@ -26,6 +26,7 @@ interface SelectFieldProps<T extends FieldValues> {
   label: string;
   options: readonly SelectOption[];
   placeholder?: string;
+  optional?: boolean;
 }
 
 export function SelectField<T extends FieldValues>({
@@ -34,6 +35,7 @@ export function SelectField<T extends FieldValues>({
   label,
   options,
   placeholder,
+  optional,
 }: SelectFieldProps<T>) {
   return (
     <Controller
@@ -41,7 +43,14 @@ export function SelectField<T extends FieldValues>({
       control={control}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={name}>{label}</FieldLabel>
+          <FieldLabel htmlFor={name}>
+            {label}
+            {optional && (
+              <span className="font-normal text-muted-foreground">
+                Optional
+              </span>
+            )}
+          </FieldLabel>
           <Select
             items={options}
             value={field.value ?? null}

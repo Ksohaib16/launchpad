@@ -1,0 +1,30 @@
+export type FieldType =
+  | "short_text"
+  | "long_text"
+  | "email"
+  | "phone"
+  | "number"
+  | "date"
+  | "dropdown"
+  | "radio"
+  | "checkboxes";
+
+// An extra question on an event's registration form. Name, email and phone
+// are always asked, so they are not stored here. min and max are a number's
+// range, or a text answer's length.
+export interface FormField {
+  id: string;
+  type: FieldType;
+  label: string;
+  required: boolean;
+  options: string[];
+  min: number | null;
+  max: number | null;
+}
+
+export interface RegistrationInput {
+  name: string;
+  email: string;
+  phone: string;
+  answers: Record<string, string | string[]>;
+}

@@ -1,4 +1,5 @@
 import type { WithSlotProps } from "@puckeditor/core";
+import { format } from "date-fns";
 import type { OrgEvent } from "@/types/event";
 import type {
   Align,
@@ -16,24 +17,34 @@ function block<Type extends keyof LandingBlocks>(
 }
 
 type Content = LandingPage["content"];
-type SectionProps = Omit<LandingBlocks["Section"], "content">;
+type Style<Type extends "Column" | "Section"> = Partial<
+  Omit<LandingBlocks[Type], "content">
+>;
 
-// Short helpers so each template reads like the page it builds.
-const section = (content: Content, style: Partial<SectionProps> = {}) =>
+const section = (content: Content, style: Style<"Section"> = {}) =>
   block("Section", {
     background: "",
     border: "",
-    padding: "lg",
-    width: "wide",
+    padding: "md",
+    width: "full",
     ...style,
     content,
   });
 
-const columns = (first: Content, second: Content, third: Content = []) =>
-  block("Columns", { count: third.length ? "3" : "2", first, second, third });
+const grid = (columns: LandingBlocks["Grid"]["columns"], ...content: Content) =>
+  block("Grid", { columns, gap: "sm", content });
 
-const card = (background: string, content: Content, border = "") =>
-  block("Card", { background, border, padding: "md", content });
+const column = (content: Content, style: Style<"Column"> = {}) =>
+  block("Column", {
+    background: "",
+    border: "",
+    padding: "none",
+    span: "1",
+    rows: "1",
+    sticky: "no",
+    ...style,
+    content,
+  });
 
 const heading = (
   text: string,
@@ -50,46 +61,339 @@ const text = (
   }: Partial<LandingBlocks["Text"]> = {},
 ) => block("Text", { text: value, size, muted, align });
 
-// A solid button that goes to registration.
-const button = (label: string, align: Align = "left") =>
+const button = (
+  label: string,
+  { align = "left", width = "auto" }: Partial<LandingBlocks["Button"]> = {},
+) =>
   block("Button", {
     label,
     link: "register",
     url: "",
     variant: "solid",
     align,
+    width,
   });
+
+// The event's own banner, or a sample photo from Unsplash (free to use under
+// the Unsplash license) when it has none.
+const cover = (
+  event: OrgEvent,
+  photoId: string,
+  { size = "full", shape = "tile" }: Partial<LandingBlocks["Image"]> = {},
+) =>
+  block("Image", {
+    source: "banner",
+    url: event.bannerUrl
+      ? ""
+      : `https://images.unsplash.com/photo-${photoId}?w=1200&q=80&auto=format&fit=crop`,
+    shape,
+    size,
+  });
+
+const details = ({
+  align = "left",
+  style = "list",
+}: Partial<LandingBlocks["EventDetails"]> = {}) =>
+  block("EventDetails", { align, style });
 
 const separator = () => block("Separator", {});
 
-// Sample photos from Unsplash (free to use under the Unsplash license).
-const photo = (id: string) =>
-  `https://images.unsplash.com/photo-${id}?w=1600&q=80&auto=format&fit=crop`;
+const divider = (title: string) => [text(title, { size: "sm" }), separator()];
 
-const image = (
-  url: string,
-  shape: LandingBlocks["Image"]["shape"] = "rounded",
-) => block("Image", { source: "banner", url, shape, size: "full" });
+const when = (event: OrgEvent) => format(event.startsAt, "EEEE, d MMMM");
+const place = (event: OrgEvent) =>
+  event.mode === "ONLINE" ? "Online" : event.location;
 
-// Templates use a sample header photo only when the event has no banner. The
-// heading stays empty so it shows the event's name, even on a copied page.
-const header = (
-  event: OrgEvent,
-  style: LandingBlocks["EventHeader"]["style"],
-  sample = "",
-) =>
-  block("EventHeader", {
-    style,
-    heading: "",
-    tagline: "",
-    url: event.bannerUrl ? "" : sample,
-  });
+const topic = (title: string, body: string, align: Align = "left") => [
+  heading(title, "h3", align),
+  text(body, { align }),
+];
 
-// The page settings of a new page, and of the Classic template.
+function spotlight(event: OrgEvent): Content {
+  const card = {
+    background: "#2e3035",
+    border: "#3a3d42",
+    padding: "sm",
+  } as const;
+
+  return [
+    section([
+      grid(
+        "3",
+        column(
+          [
+            cover(event, "1540575467063-178a50c2df87"),
+            ...divider("Hosted by"),
+            block("ContactInfo", { align: "left" }),
+          ],
+          { sticky: "yes" },
+        ),
+        column(
+          [
+            heading(`Community event · ${place(event)}`, "label"),
+            heading(event.name, "h1"),
+            details({ style: "tiles" }),
+            column(
+              [
+                column([text("Registration", { size: "sm" })], {
+                  background: "#383a3f",
+                  padding: "sm",
+                }),
+                column(
+                  [
+                    heading("Free to join", "h3"),
+                    text("Welcome! To join the event, please register below."),
+                    button("Register", { width: "full" }),
+                  ],
+                  { padding: "sm" },
+                ),
+              ],
+              card,
+            ),
+            ...divider("About event"),
+            heading("A few hours with people who build", "h2"),
+            text(event.description, { size: "lg", muted: "no" }),
+            heading("What to expect", "h3"),
+            text(
+              "Short talks from people doing the work.\nTime to meet everyone in the room.\nFood and drinks to finish.",
+            ),
+            ...topic(
+              "Who it's for",
+              "Anyone curious about the topic, from students to people with years in the field. You don't need to know anyone. Most people come alone and leave with a few new contacts.",
+            ),
+            ...topic(
+              "How the time is spent",
+              "We start with a short welcome, then two or three talks of about fifteen minutes each. After that the room opens up for questions, demos and conversation over food.",
+            ),
+            ...divider("Good to know"),
+            ...topic(
+              "Do I need to bring anything?",
+              "Just yourself. If you want to show something you've built, bring a laptop and tell us when you arrive.",
+            ),
+            ...topic(
+              "Will there be food?",
+              "Yes. Snacks and drinks are served throughout, with vegetarian options.",
+            ),
+            ...topic(
+              "Can I bring a friend?",
+              "Of course. Ask them to register too, so we know how many people to expect.",
+            ),
+          ],
+          { span: "2", padding: "sm" },
+        ),
+      ),
+    ]),
+  ];
+}
+
+function split(event: OrgEvent): Content {
+  const card = {
+    background: "#fffdf8",
+    border: "#e7dfd2",
+    padding: "md",
+  } as const;
+
+  return [
+    section([
+      grid(
+        "3",
+        column(
+          [
+            cover(event, "1511578314322-379afb476865"),
+            text(`Hosted by ${event.organizerName}`, { size: "sm" }),
+          ],
+          { sticky: "yes" },
+        ),
+        column(
+          [
+            heading(`${when(event)} · ${place(event)}`, "label"),
+            heading(event.name, "h1"),
+            text("Short talks, good conversations and people worth meeting.", {
+              size: "lg",
+            }),
+            column(
+              [
+                details(),
+                text("Free to attend. Signing up takes a minute.", {
+                  size: "sm",
+                }),
+                button("Register"),
+              ],
+              card,
+            ),
+            heading("About", "label"),
+            text(event.description, { muted: "no" }),
+            ...topic(
+              "What to expect",
+              "A relaxed evening built around a few short talks. Each speaker shares one idea they care about, then we open the floor. There's no stage show, just people talking about real work.",
+            ),
+            ...topic(
+              "Who should come",
+              "People who like learning from others: makers, students, founders and the simply curious. Come on your own or with your team.",
+            ),
+            ...topic(
+              "How the evening runs",
+              "Arrive and grab a drink.\nShort talks, about fifteen minutes each.\nQuestions and open conversation.\nFood, and time to meet everyone.",
+            ),
+            heading("Questions", "label"),
+            ...topic(
+              "Is it really free?",
+              "Yes. Registration is free, and so are the food and drinks.",
+            ),
+            ...topic(
+              "What if I can't make it?",
+              "Let us know by replying to your confirmation email, so someone else can take your seat.",
+            ),
+          ],
+          { span: "2", padding: "sm" },
+        ),
+      ),
+    ]),
+  ];
+}
+
+function bento(event: OrgEvent): Content {
+  const tile = {
+    background: "#16241c",
+    border: "#22352a",
+    padding: "md",
+  } as const;
+
+  return [
+    section([
+      grid(
+        "4",
+        column(
+          [
+            heading("You're invited", "label"),
+            heading(event.name, "h1"),
+            text(
+              "One evening, one room, and the people building what's next.",
+              {
+                size: "lg",
+              },
+            ),
+            button("Save my spot"),
+          ],
+          { ...tile, span: "2", rows: "2", padding: "lg" },
+        ),
+        column(
+          [cover(event, "1540575467063-178a50c2df87", { shape: "rounded" })],
+          {
+            span: "2",
+            rows: "2",
+          },
+        ),
+        column(
+          [text("When and where", { size: "sm" }), details({ style: "tiles" })],
+          { ...tile, span: "2" },
+        ),
+        column(
+          [
+            text("About", { size: "sm" }),
+            text(event.description, { muted: "no" }),
+            text(`Hosted by ${event.organizerName}`, { size: "sm" }),
+          ],
+          { ...tile, span: "2" },
+        ),
+        column(
+          [
+            text("The programme", { size: "sm" }),
+            ...topic(
+              "Talks that get to the point",
+              "Three speakers, fifteen minutes each, on what they're building and what they learned doing it.",
+            ),
+            ...topic(
+              "Open floor",
+              "Questions, quick demos and conversation. Bring something to show if you like.",
+            ),
+          ],
+          { ...tile, span: "2" },
+        ),
+        column(
+          [
+            text("Good to know", { size: "sm" }),
+            ...topic(
+              "Who is it for?",
+              "Builders, students and anyone curious. No experience needed, and most people come alone.",
+            ),
+            ...topic(
+              "What does it cost?",
+              "Nothing. Entry, food and drinks are free. Registration helps us plan.",
+            ),
+          ],
+          { ...tile, span: "2" },
+        ),
+      ),
+    ]),
+  ];
+}
+
+function invite(event: OrgEvent): Content {
+  const card = {
+    background: "#ffffff",
+    border: "#ead8d2",
+    padding: "md",
+  } as const;
+
+  return [
+    section(
+      [
+        column(
+          [
+            cover(event, "1528605248644-14dd04022da1", { size: "md" }),
+            heading(when(event), "label", "center"),
+            heading(event.name, "h1", "center"),
+            text("An evening of good food, short talks and new friends.", {
+              size: "lg",
+              align: "center",
+            }),
+            details({ align: "center" }),
+            button("I'm coming", { align: "center" }),
+            separator(),
+            text(event.description, { align: "center" }),
+            text(`Hosted by ${event.organizerName}`, {
+              size: "sm",
+              align: "center",
+            }),
+          ],
+          { ...card, padding: "lg" },
+        ),
+        heading("The evening", "h2", "center"),
+        text(
+          "We gather around one long table. Between courses, three people from our community each tell a short story about something that changed the way they work or live. Then there's dessert, and plenty of time to talk.",
+          { align: "center" },
+        ),
+        ...topic(
+          "Who's coming",
+          "Neighbours, old friends and people we haven't met yet. Everyone is welcome, and our hosts will make sure you're introduced.",
+          "center",
+        ),
+        ...topic(
+          "What to wear",
+          "Whatever you're comfortable in. Most people come in smart casual.",
+          "center",
+        ),
+        ...topic(
+          "Food",
+          "A shared menu with vegetarian and vegan dishes. Tell us about any allergies when you register.",
+          "center",
+        ),
+        ...topic(
+          "Getting there",
+          "The address is on your confirmation email. Please arrive a few minutes early so we can start together.",
+          "center",
+        ),
+      ],
+      { width: "narrow" },
+    ),
+  ];
+}
+
 export const DEFAULT_THEME: LandingRoot = {
-  background: "#ffffff",
-  text: "#1e293b",
-  accentColor: "#2563eb",
+  background: "#fbfaf8",
+  text: "#1c1917",
+  accentColor: "#0f766e",
   font: "sans",
 };
 
@@ -100,232 +404,53 @@ interface Template {
   blocks: (event: OrgEvent) => Content;
 }
 
-// Each template is a complete starting page with its own colours and font,
-// and sample text for the organizer to replace. Every block stays editable.
 const TEMPLATES: Template[] = [
   {
-    name: "Classic",
-    description: "Conference with schedule.",
-    theme: DEFAULT_THEME,
-    blocks: (event) => [
-      header(event, "banner", photo("1540575467063-178a50c2df87")),
-      section([
-        columns(
-          [
-            heading("About", "label"),
-            heading("About the event", "h2"),
-            text(event.description, { size: "lg" }),
-          ],
-          [image(photo("1515187029135-18ee286d815b"))],
-        ),
-      ]),
-      section(
-        [
-          heading("Programme", "label", "center"),
-          heading("What to expect", "h2", "center"),
-          text("Three good reasons to spend the day with us.", {
-            align: "center",
-          }),
-          columns(
-            [
-              card("#ffffff", [
-                image(photo("1505373877841-8d25f7d46678")),
-                heading("Talks", "h3"),
-                text("Hear from people doing the work."),
-              ]),
-            ],
-            [
-              card("#ffffff", [
-                image(photo("1531482615713-2afd69097998")),
-                heading("Workshops", "h3"),
-                text("Learn by building, in small groups."),
-              ]),
-            ],
-            [
-              card("#ffffff", [
-                image(photo("1528605248644-14dd04022da1")),
-                heading("People", "h3"),
-                text("Meet others who care about the same things."),
-              ]),
-            ],
-          ),
-        ],
-        { background: "#f1f5f9" },
-      ),
-      section(
-        [
-          heading("Schedule", "label"),
-          heading("The day at a glance", "h2"),
-          card(
-            "",
-            [
-              heading("10:00 AM", "h3"),
-              text("Doors open and welcome"),
-              separator(),
-              heading("11:00 AM", "h3"),
-              text("Opening keynote"),
-              separator(),
-              heading("2:00 PM", "h3"),
-              text("Workshops"),
-              separator(),
-              heading("4:30 PM", "h3"),
-              text("Closing words"),
-            ],
-            "#e2e8f0",
-          ),
-        ],
-        { padding: "md", width: "normal" },
-      ),
-      section(
-        [
-          columns(
-            [
-              heading("Venue", "label"),
-              heading("When and where", "h2"),
-              block("EventDetails", { align: "left" }),
-            ],
-            [
-              heading("Contact", "label"),
-              heading("Questions?", "h2"),
-              block("ContactInfo", { align: "left" }),
-            ],
-          ),
-        ],
-        { background: "#eff6ff", border: "#dbeafe", padding: "md" },
-      ),
-      section(
-        [
-          heading("Ready to join us?", "h2", "center"),
-          text("Registration is free and seats are limited.", {
-            align: "center",
-          }),
-          button("Register now", "center"),
-        ],
-        { width: "normal" },
-      ),
-    ],
-  },
-  {
-    name: "Bold",
-    description: "Festival with speakers.",
+    name: "Spotlight",
+    description: "Dark and calm, like a Luma page.",
     theme: {
-      background: "#0b0b14",
-      text: "#f8fafc",
-      accentColor: "#e11d74",
+      background: "#26282c",
+      text: "#f4f4f5",
+      accentColor: "#ffffff",
       font: "sans",
     },
-    blocks: (event) => {
-      const stat = (value: string, label: string) => [
-        card("#1a1a2e", [
-          heading(value, "h1", "center"),
-          text(label, { align: "center" }),
-        ]),
-      ];
-      const speaker = (id: string, name: string, role: string) => [
-        card(
-          "#13131f",
-          [
-            block("Image", {
-              source: "banner",
-              url: photo(id),
-              shape: "circle",
-              size: "sm",
-            }),
-            heading(name, "h3", "center"),
-            text(role, { align: "center", size: "sm" }),
-          ],
-          "#2a2a40",
-        ),
-      ];
-
-      return [
-        header(event, "centered", photo("1762968274962-20c12e6e8ecd")),
-        section([
-          columns(
-            stat("40+", "Talks"),
-            stat("12", "Workshops"),
-            stat("1", "Big hackathon"),
-          ),
-        ]),
-        section(
-          [
-            columns(
-              [
-                heading("About", "label"),
-                heading("Why you should come", "h2"),
-                text(event.description, { size: "lg" }),
-                button("Get your ticket"),
-              ],
-              [image(photo("1522071820081-009f0129c71c"))],
-            ),
-          ],
-          { background: "#13131f" },
-        ),
-        section([
-          heading("Speakers", "label", "center"),
-          heading("Who you will hear from", "h2", "center"),
-          columns(
-            speaker(
-              "1507003211169-0a1dd7228f2d",
-              "Arjun Rao",
-              "Founder, Stackwise",
-            ),
-            speaker(
-              "1494790108377-be9c29b29330",
-              "Maya Fernandes",
-              "Design lead, Orbit",
-            ),
-            speaker(
-              "1500648767791-00dcc994a43e",
-              "Daniel Kim",
-              "Engineer, Northwind",
-            ),
-          ),
-        ]),
-        section(
-          [
-            heading("Don't miss it", "h1", "center"),
-            block("EventDetails", { align: "center" }),
-            button("Register now", "center"),
-          ],
-          { background: "#2a0f1f", border: "#e11d74", width: "normal" },
-        ),
-      ];
-    },
+    blocks: spotlight,
   },
   {
-    name: "Minimal",
-    description: "Simple meetup page.",
+    name: "Split",
+    description: "Photo on the left, details on the right.",
     theme: {
-      background: "#f7f3ea",
-      text: "#1c1917",
-      accentColor: "#15803d",
+      background: "#f4efe6",
+      text: "#1c1a17",
+      accentColor: "#e4572e",
+      font: "sans",
+    },
+    blocks: split,
+  },
+  {
+    name: "Bento",
+    description: "Every detail in its own tile.",
+    theme: {
+      background: "#0e1a14",
+      text: "#f3f7f2",
+      accentColor: "#c6f432",
+      font: "sans",
+    },
+    blocks: bento,
+  },
+  {
+    name: "Invite",
+    description: "One centred card, like an invitation.",
+    theme: {
+      background: "#f2e8e4",
+      text: "#2b1d1a",
+      accentColor: "#1f6f5c",
       font: "serif",
     },
-    blocks: (event) => [
-      header(event, "plain"),
-      section(
-        [
-          image(photo("1517048676732-d65bc937f952")),
-          text(event.description, { size: "lg", muted: "no" }),
-          separator(),
-          heading("Agenda", "label"),
-          text(
-            "6:00 PM  Doors open, snacks and hellos\n6:30 PM  Two short talks\n7:30 PM  Open chat",
-          ),
-          separator(),
-          heading("Hosted by", "label"),
-          block("ContactInfo", { align: "left" }),
-          block("Spacer", { size: "sm" }),
-          button("Save my spot"),
-        ],
-        { padding: "sm", width: "narrow" },
-      ),
-    ],
+    blocks: invite,
   },
 ];
 
-// The templates as pages for this event, ready to pick and edit.
 export function templatePages(event: OrgEvent) {
   return TEMPLATES.map(({ name, description, theme, blocks }) => ({
     name,
@@ -334,11 +459,15 @@ export function templatePages(event: OrgEvent) {
   }));
 }
 
-// "Create your own" starts with only the header, so there is always a way
-// to register.
+// "Create your own" starts with a title, the date and place, and a register
+// button, so there is always a way to register.
 export function blankPage(event: OrgEvent): LandingPage {
   return {
     root: { props: DEFAULT_THEME },
-    content: [header(event, "banner")],
+    content: [
+      section([heading(event.name, "h1"), details(), button("Register")], {
+        width: "normal",
+      }),
+    ],
   };
 }

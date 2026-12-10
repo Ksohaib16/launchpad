@@ -19,9 +19,8 @@ interface SetupStep {
   title: string;
   description: string;
   done?: boolean;
-  // Steps without an action and not done are not built yet.
   action?: { label: string; href: string };
-  // A locked action shows, disabled, while the event is published.
+  // The button is disabled while the event is published.
   locked?: boolean;
 }
 
@@ -46,6 +45,12 @@ function setupSteps(event: OrgEvent): SetupStep[] {
     {
       title: "Registration form",
       description: "What to ask when people register.",
+      done: event.formFields.length > 0,
+      action: {
+        label: event.formFields.length > 0 ? "Edit form" : "Build form",
+        href: `/events/${event.id}/form`,
+      },
+      locked: event.status === "PUBLISHED",
     },
     {
       title: "Tickets",

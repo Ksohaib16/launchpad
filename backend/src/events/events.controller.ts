@@ -16,9 +16,11 @@ import { CurrentUser } from '@nestjs/authentication';
 import type { StoredUpload } from '@nestjs/storage';
 import { ImageUpload } from '../storage/image-upload.js';
 import {
+  eventFormSchema,
   eventSchema,
   eventStatusSchema,
   type EventDto,
+  type EventFormDto,
   type EventStatusDto,
 } from './events.schemas.js';
 import { EventsService } from './events.service.js';
@@ -55,6 +57,15 @@ export class EventsController {
     @Body({ schema: eventSchema }) body: EventDto,
   ) {
     return this.eventsService.update(userId, id, body);
+  }
+
+  @Put(':id/form')
+  updateForm(
+    @CurrentUser('id') userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body({ schema: eventFormSchema }) body: EventFormDto,
+  ) {
+    return this.eventsService.updateForm(userId, id, body);
   }
 
   @Put(':id/status')

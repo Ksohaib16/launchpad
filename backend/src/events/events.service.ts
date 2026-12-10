@@ -10,7 +10,7 @@ import type { Event } from '../generated/prisma/client.js';
 import { EventStatus } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { EventImage, EventResponse } from './event.types.js';
-import type { EventDto } from './events.schemas.js';
+import type { EventDto, EventFormDto } from './events.schemas.js';
 
 const MAX_GALLERY_IMAGES = 5;
 
@@ -47,6 +47,15 @@ export class EventsService {
       this.assertFutureStart(data.startsAt);
     }
     const event = await this.prisma.event.update({ where: { id }, data });
+    return this.toResponse(event);
+  }
+
+  async updateForm(userId: string, id: string, { fields }: EventFormDto) {
+    await this.findDraft(userId, id);
+    const event = await this.prisma.event.update({
+      where: { id },
+      data: { formFields: fields },
+    });
     return this.toResponse(event);
   }
 

@@ -3,10 +3,13 @@ import { z } from 'zod';
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const hexColor = z.string().regex(HEX_COLOR);
 
+// The blocks the page builder offers, in its groups: layout, content and
+// event details.
 const BLOCK_TYPES = [
   'Section',
-  'Columns',
-  'Card',
+  'Row',
+  'Grid',
+  'Column',
   'Separator',
   'Spacer',
   'Heading',
@@ -26,7 +29,8 @@ type Block = {
 
 // The landing page is saved in Puck's data format: page settings in
 // root.props, and blocks in content. A block's props are short texts and
-// choices, or slots: lists of more blocks (inside a Section, Columns or Card).
+// choices, or slots: lists of more blocks inside a Section, Row, Grid or
+// Column.
 const blockSchema: z.ZodType<Block> = z.lazy(() =>
   z.object({
     type: z.enum(BLOCK_TYPES),

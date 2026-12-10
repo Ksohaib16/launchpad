@@ -8,6 +8,7 @@ import { landingConfig } from "@/components/landing/landing-config";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { OrgEvent } from "@/types/event";
 import type { PageDraft } from "@/types/landing";
 
@@ -21,8 +22,6 @@ interface PageEditorProps {
   onBack: () => void;
 }
 
-// Puck's composition API: we place its parts (block list, page preview,
-// fields) in our own three-panel layout instead of using its default editor UI.
 export function PageEditor({ event, initial, ...props }: PageEditorProps) {
   return (
     <Puck config={landingConfig} data={initial.content} metadata={{ event }}>
@@ -58,19 +57,38 @@ function EditorLayout({
         </Button>
       </BuilderHeader>
       <div className="flex min-h-0 flex-1">
-        <Panel
-          title="Add blocks"
-          description="Drag a block onto the page."
-          className="w-64 border-r"
-        >
-          <Puck.Components />
-        </Panel>
+        <BlocksPanel />
         <main className="min-w-0 flex-1 bg-muted">
           <Puck.Preview />
         </main>
         <FieldsPanel />
       </div>
     </div>
+  );
+}
+
+function BlocksPanel() {
+  return (
+    <Tabs
+      defaultValue="blocks"
+      className="w-64 shrink-0 gap-0 border-r bg-background"
+    >
+      <div className="border-b px-3 py-2.5">
+        <TabsList className="w-full">
+          <TabsTrigger value="blocks">Add blocks</TabsTrigger>
+          <TabsTrigger value="layout">Layout</TabsTrigger>
+        </TabsList>
+      </div>
+      <TabsContent value="blocks" className="min-h-0 overflow-y-auto">
+        <Puck.Components />
+      </TabsContent>
+      <TabsContent
+        value="layout"
+        className="min-h-0 overflow-x-hidden overflow-y-auto p-2"
+      >
+        <Puck.Outline />
+      </TabsContent>
+    </Tabs>
   );
 }
 

@@ -7,6 +7,7 @@ import { toEventPayload } from "@/lib/events";
 import type { EventInput } from "@/schemas/event.schema";
 import * as eventService from "@/services/event.service";
 import type { EventStatus } from "@/types/event";
+import type { FormField } from "@/types/form";
 
 const eventsKey = ["events"];
 
@@ -53,6 +54,19 @@ export function useSaveEvent(id?: string) {
         title: id ? "Event saved" : "Event created",
       });
       router.push(`/events/${event.id}`);
+    },
+  });
+}
+
+export function useSaveEventForm(id: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (fields: FormField[]) =>
+      eventService.updateEventForm(id, fields),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: eventsKey });
+      toast.add({ type: "success", title: "Form saved" });
     },
   });
 }

@@ -1,6 +1,7 @@
 import { api } from "@/lib/api";
 import type { EventInput } from "@/schemas/event.schema";
 import type { EventPayload, EventStatus, OrgEvent } from "@/types/event";
+import type { FormField } from "@/types/form";
 
 export async function listEvents() {
   const { data } = await api.get<OrgEvent[]>("/events");
@@ -19,6 +20,11 @@ export async function createEvent(input: EventPayload) {
 
 export async function updateEvent(id: string, input: EventPayload) {
   const { data } = await api.put<OrgEvent>(`/events/${id}`, input);
+  return data;
+}
+
+export async function updateEventForm(id: string, fields: FormField[]) {
+  const { data } = await api.put<OrgEvent>(`/events/${id}/form`, { fields });
   return data;
 }
 

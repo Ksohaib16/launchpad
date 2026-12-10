@@ -7,7 +7,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentEvent } from "@/hooks/use-events";
 import { usePages } from "@/hooks/use-pages";
 
-// The event's site as people will see it, with its current page.
 export function EventPreview() {
   const router = useRouter();
   const { data: event } = useCurrentEvent();
@@ -28,7 +27,11 @@ export function EventPreview() {
       </BuilderHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {page ? (
-          <EventSite event={event} content={page.content} />
+          <EventSite
+            event={event}
+            content={page.content}
+            registerHref={`/events/${event.id}/preview/register`}
+          />
         ) : (
           <p className="p-6 text-sm text-muted-foreground">
             Save a landing page to preview your event.

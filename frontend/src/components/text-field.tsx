@@ -20,7 +20,7 @@ interface TextFieldProps<T extends FieldValues> {
   control: Control<T>;
   name: Path<T>;
   label: string;
-  type?: "text" | "email" | "tel" | "password" | "date" | "time";
+  type?: "text" | "email" | "tel" | "number" | "password" | "date" | "time";
   autoComplete?: string;
   placeholder?: string;
   description?: string;
@@ -66,20 +66,14 @@ export function TextField<T extends FieldValues>({
               )}
             </FieldLabel>
             {multiline ? (
-              <Textarea
-                {...inputProps}
-              />
+              <Textarea {...inputProps} />
             ) : type === "password" ? (
               <PasswordInput
                 {...inputProps}
                 placeholder={placeholder ?? "••••••••"}
               />
             ) : (
-              <Input
-                {...inputProps}
-                type={type}
-                min={min}
-              />
+              <Input {...inputProps} type={type} min={min} />
             )}
             {description && <FieldDescription>{description}</FieldDescription>}
             {fieldState.invalid && <FieldError errors={[fieldState.error]} />}

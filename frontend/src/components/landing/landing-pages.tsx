@@ -1,22 +1,20 @@
 "use client";
 
 import { formatDistanceToNow } from "date-fns";
-import { LockIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { LockIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { BackLink } from "@/components/back-link";
-import { ConfirmDialog } from "@/components/confirm-dialog";
+import { DeletePageButton } from "@/components/landing/delete-page-button";
 import { PagePreview } from "@/components/landing/page-preview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentEvent } from "@/hooks/use-events";
-import { useDeletePage, useMakeCurrentPage, usePages } from "@/hooks/use-pages";
+import { useMakeCurrentPage, usePages } from "@/hooks/use-pages";
 import { isLivePage } from "@/lib/events";
 import type { OrgEvent } from "@/types/event";
 import type { SavedPage } from "@/types/landing";
 
-// An event's saved landing pages. The current one is what people see.
 export function LandingPages() {
   const { data: event } = useCurrentEvent();
   const { data: pages } = usePages();
@@ -101,8 +99,6 @@ function PageActions({
   current: boolean;
 }) {
   const makeCurrent = useMakeCurrentPage();
-  const deletePage = useDeletePage();
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   return (
     <div className="flex items-center gap-2">
@@ -125,24 +121,7 @@ function PageActions({
           Make current
         </Button>
       )}
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Delete page"
-        className="ml-auto"
-        onClick={() => setConfirmingDelete(true)}
-      >
-        <Trash2Icon />
-      </Button>
-      <ConfirmDialog
-        open={confirmingDelete}
-        onOpenChange={setConfirmingDelete}
-        title={`Delete ${page.name}?`}
-        description="This can't be undone."
-        confirmLabel="Delete"
-        pending={deletePage.isPending}
-        onConfirm={() => deletePage.mutate(page.id)}
-      />
+      <DeletePageButton page={page} className="ml-auto" />
     </div>
   );
 }

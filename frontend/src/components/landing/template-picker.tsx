@@ -5,12 +5,13 @@ import {
   blankPage,
   templatePages,
 } from "@/components/landing/landing-templates";
+import { DeletePageButton } from "@/components/landing/delete-page-button";
 import { PagePreview } from "@/components/landing/page-preview";
 import { Button } from "@/components/ui/button";
 import { useEvents } from "@/hooks/use-events";
 import { usePages } from "@/hooks/use-pages";
 import type { OrgEvent } from "@/types/event";
-import type { PageDraft } from "@/types/landing";
+import type { PageDraft, SavedPage } from "@/types/landing";
 
 interface TemplatePickerProps {
   event: OrgEvent;
@@ -55,6 +56,7 @@ export function TemplatePicker({ event, onPick }: TemplatePickerProps) {
               title={page.name}
               description={eventName(page.eventId)}
               page={{ name: `Copy of ${page.name}`, content: page.content }}
+              saved={page}
               event={event}
               onPick={onPick}
             />
@@ -106,6 +108,7 @@ interface TemplateCardProps {
   description: string;
   page: PageDraft;
   event: OrgEvent;
+  saved?: SavedPage;
   onPick: (page: PageDraft) => void;
 }
 
@@ -115,6 +118,7 @@ function TemplateCard({
   page,
   event,
   onPick,
+  saved,
 }: TemplateCardProps) {
   return (
     <div className="flex flex-col overflow-hidden rounded-xl border bg-card shadow-xs">
@@ -129,6 +133,7 @@ function TemplateCard({
         <Button variant="outline" size="sm" onClick={() => onPick(page)}>
           Use
         </Button>
+        {saved && <DeletePageButton page={saved} />}
       </div>
     </div>
   );

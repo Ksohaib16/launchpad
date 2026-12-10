@@ -3,7 +3,6 @@ import type { Data, Slot } from "@puckeditor/core";
 export type Align = "left" | "center" | "right";
 export type Size = "sm" | "md" | "lg";
 
-// Page-wide settings: Page settings in the builder.
 export interface LandingRoot {
   background: string;
   text: string;
@@ -20,19 +19,18 @@ export interface LandingBlocks {
     background: string;
     border: string;
     padding: Size;
-    width: "narrow" | "normal" | "wide";
+    width: "narrow" | "normal" | "wide" | "full";
   };
-  Columns: {
-    count: "2" | "3";
-    first: Slot;
-    second: Slot;
-    third: Slot;
-  };
-  Card: {
+  Row: { content: Slot; gap: Size };
+  Grid: { content: Slot; columns: "2" | "3" | "4"; gap: Size };
+  Column: {
     content: Slot;
     background: string;
     border: string;
-    padding: Size;
+    padding: "none" | Size;
+    span: "1" | "2" | "full";
+    rows: "1" | "2";
+    sticky: "no" | "yes";
   };
   Separator: object;
   Spacer: { size: Size };
@@ -44,11 +42,12 @@ export interface LandingBlocks {
     url: string;
     variant: "solid" | "outline";
     align: Align;
+    width: "auto" | "full";
   };
   Image: {
     source: string;
     url: string;
-    shape: "rounded" | "square" | "circle";
+    shape: "rounded" | "square" | "tile" | "circle";
     size: "sm" | "md" | "full";
   };
   EventHeader: {
@@ -57,7 +56,7 @@ export interface LandingBlocks {
     tagline: string;
     url: string;
   };
-  EventDetails: { align: Align };
+  EventDetails: { align: Align; style: "list" | "tiles" };
   ContactInfo: { align: Align };
   PhotoGallery: { columns: "2" | "3" };
 }
@@ -74,5 +73,4 @@ export interface SavedPage {
   updatedAt: string;
 }
 
-// What the editor saves.
 export type PageDraft = Pick<SavedPage, "name" | "content">;

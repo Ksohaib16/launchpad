@@ -1,4 +1,5 @@
 import type { EVENT_CATEGORIES, EVENT_MODES } from "@/lib/events";
+import type { FormField } from "@/types/form";
 
 export type EventCategory = (typeof EVENT_CATEGORIES)[number]["value"];
 
@@ -22,6 +23,7 @@ export interface OrgEvent {
   logoUrl: string | null;
   gallery: { key: string; url: string }[];
   currentPageId: string | null;
+  formFields: FormField[];
   status: EventStatus;
   createdAt: string;
   updatedAt: string;
@@ -34,6 +36,7 @@ export type EventPayload = Omit<
   | "logoUrl"
   | "gallery"
   | "currentPageId"
+  | "formFields"
   | "status"
   | "createdAt"
   | "updatedAt"
