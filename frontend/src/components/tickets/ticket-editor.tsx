@@ -45,7 +45,7 @@ export function TicketEditor() {
 
 function TicketsForm({ event }: { event: OrgEvent }) {
   const form = useForm<TicketsInput>({
-    resolver: zodResolver(ticketsFormSchema),
+    resolver: zodResolver(ticketsFormSchema(event)),
     defaultValues: toTicketsInput(event),
   });
   const { fields, append, remove, move } = useFieldArray({
@@ -199,7 +199,7 @@ function LimitsCard({ control }: { control: Control<TicketsInput> }) {
             name="registrationOpensAt"
             label="Registration opens"
             type="datetime-local"
-            description="Empty: as soon as you publish."
+            description="Empty: as soon as you publish. Must be before the event starts."
             optional
           />
           <TextField
@@ -207,7 +207,7 @@ function LimitsCard({ control }: { control: Control<TicketsInput> }) {
             name="registrationClosesAt"
             label="Registration closes"
             type="datetime-local"
-            description="Empty: when the event starts."
+            description="Empty: when the event starts. Must be by the time it ends."
             optional
           />
         </FieldGroup>

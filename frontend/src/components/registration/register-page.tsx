@@ -1,6 +1,7 @@
 "use client";
 
-import { InfoIcon } from "lucide-react";
+import { ArrowLeftIcon, InfoIcon } from "lucide-react";
+import Link from "next/link";
 import { RegistrationForm } from "@/components/registration/registration-form";
 import { EventSummary } from "@/components/landing/blocks/event-info";
 import { LandingShell } from "@/components/landing/landing-shell";
@@ -15,10 +16,13 @@ export function RegisterPage({
   event,
   theme,
   preview = false,
+  backHref,
   onSubmit,
 }: {
   event: OrgEvent;
   theme: LandingRoot;
+  // A link back to the event's page, on the public register page.
+  backHref?: string;
   // The organizer's preview shows the form even when registration is closed.
   preview?: boolean;
   onSubmit: (input: RegistrationInput) => void;
@@ -29,6 +33,15 @@ export function RegisterPage({
     <LandingShell root={theme}>
       <div className="mx-auto flex min-h-full max-w-xl flex-col gap-8 px-6 py-16">
         <div className="flex flex-col gap-5">
+          {backHref && (
+            <Link
+              href={backHref}
+              className="flex w-fit items-center gap-1.5 text-sm opacity-70 hover:opacity-100"
+            >
+              <ArrowLeftIcon className="size-4" />
+              Back to the event
+            </Link>
+          )}
           <div className="flex flex-col gap-1">
             <p className="text-sm opacity-70">Register for</p>
             <h1 className="text-3xl font-bold tracking-tight">{event.name}</h1>

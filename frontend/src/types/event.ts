@@ -1,6 +1,7 @@
 import type { EVENT_CATEGORIES, EVENT_MODES } from "@/lib/events";
 import type { TICKET_TYPES } from "@/lib/tickets";
 import type { FormField } from "@/types/form";
+import type { LandingPage } from "@/types/landing";
 
 export type EventCategory = (typeof EVENT_CATEGORIES)[number]["value"];
 
@@ -10,14 +11,12 @@ export type EventStatus = "DRAFT" | "PUBLISHED";
 
 export type TicketType = (typeof TICKET_TYPES)[number]["value"];
 
-// A ticket type people pick when they register.
 export interface TicketCategory {
   id: string;
   name: string;
   description: string;
   type: TicketType;
   seats: number;
-  // Seats already taken by registrations.
   taken: number;
 }
 
@@ -46,6 +45,8 @@ export interface OrgEvent {
   registrationOpensAt: string | null;
   registrationClosesAt: string | null;
   status: EventStatus;
+  slug: string;
+  registrationClosed: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -63,6 +64,10 @@ export type EventPayload = Omit<
   | "registrationOpensAt"
   | "registrationClosesAt"
   | "status"
+  | "slug"
+  | "registrationClosed"
   | "createdAt"
   | "updatedAt"
 >;
+
+export type PublicEvent = OrgEvent & { page: LandingPage };

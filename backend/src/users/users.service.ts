@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { StorageDisk } from '@nestjs/storage';
+import { uniqueSlug } from '../common/slug.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { PublicUser, UserResponse } from './user.types.js';
@@ -11,8 +12,14 @@ export class UsersService {
     private readonly disk: StorageDisk,
   ) {}
 
-  create(data: Prisma.UserCreateInput) {
-    return this.prisma.user.create({ data });
+  // Each organization gets a slug from its name for its public links.
+  async create(data: Omit<Prisma.UserCreateInput, 'slug'>) {
+    const slug = await uniqueSlug(data.name, async (candidate) =>
+      Boolean(
+        await this.prisma.user.findUnique({ where: { slug: candidate } }),
+      ),
+    );
+    return this.prisma.user.create({ data: { ...data, slug } });
   }
 
   findById(id: string) {

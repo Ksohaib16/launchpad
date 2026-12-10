@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { TICKET_TYPES } from "@/lib/tickets";
+import type { OrgEvent } from "@/types/event";
 
 const seats = z
   .string()
@@ -9,9 +10,9 @@ const seats = z
 const total = (tickets: { seats: string }[]) =>
   tickets.reduce((sum, ticket) => sum + Number(ticket.seats), 0);
 
-// The ticket editor: the same rules the server checks. Inputs stay text, and
-// are turned into numbers and dates on save.
-export const ticketsFormSchema = z
+// The ticket editor's fields. Inputs stay text, and are turned into numbers
+// and dates on save.
+const ticketsFields = z
   .object({
     tickets: z
       .array(
@@ -56,4 +57,27 @@ export const ticketsFormSchema = z
     },
   );
 
-export type TicketsInput = z.infer<typeof ticketsFormSchema>;
+export type TicketsInput = z.infer<typeof ticketsFields>;
+
+// The same rules the server checks, including the event's own dates:
+// registration opens before the event starts and closes by its end.
+export const ticketsFormSchema = (
+  event: Pick<OrgEvent, "startsAt" | "endsAt">,
+) =>
+  ticketsFields
+    .refine(
+      ({ registrationOpensAt: opens }) =>
+        !opens || new Date(opens) < new Date(event.startsAt),
+      {
+        path: ["registrationOpensAt"],
+        message: "Registration must open before the event starts",
+      },
+    )
+    .refine(
+      ({ registrationClosesAt: closes }) =>
+        !closes || new Date(closes) <= new Date(event.endsAt),
+      {
+        path: ["registrationClosesAt"],
+        message: "Registration must close by the time the event ends",
+      },
+    );

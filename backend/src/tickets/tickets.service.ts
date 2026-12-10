@@ -3,8 +3,9 @@ import {
   validationError,
   type ValidationIssue,
 } from '../common/validation-error.js';
-import type { Event, TicketCategory } from '../generated/prisma/client.js';
+import type { TicketCategory } from '../generated/prisma/client.js';
 import { EventsService, withTickets } from '../events/events.service.js';
+import { registrationWindowIssues } from '../events/registration-window.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { TicketsDto } from './tickets.schemas.js';
 
@@ -20,7 +21,7 @@ export class TicketsService {
   async save(userId: string, eventId: string, dto: TicketsDto) {
     const event = await this.events.findDraft(userId, eventId);
     const issues = [
-      ...this.windowIssues(event, dto),
+      ...registrationWindowIssues(event, dto),
       ...this.seatIssues(event.tickets, dto),
     ];
     if (issues.length > 0) {
@@ -44,27 +45,6 @@ export class TicketsService {
       });
     });
     return this.events.toResponse(saved);
-  }
-
-  // Registration has to open before it closes, and close by the time the
-  // event ends. With no closing time it closes when the event starts.
-  private windowIssues(event: Event, dto: TicketsDto): ValidationIssue[] {
-    const opens = dto.registrationOpensAt;
-    const closes = dto.registrationClosesAt ?? event.startsAt;
-    const issues: ValidationIssue[] = [];
-    if (closes > event.endsAt) {
-      issues.push({
-        path: 'registrationClosesAt',
-        message: 'Registration must close by the time the event ends',
-      });
-    }
-    if (opens && opens >= closes) {
-      issues.push({
-        path: 'registrationOpensAt',
-        message: 'Registration must open before it closes',
-      });
-    }
-    return issues;
   }
 
   // Seats people already took can't be given away.

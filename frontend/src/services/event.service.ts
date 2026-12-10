@@ -39,6 +39,13 @@ export async function updateEventStatus(id: string, status: EventStatus) {
   return data;
 }
 
+export async function setRegistrationClosed(id: string, closed: boolean) {
+  const { data } = await api.put<OrgEvent>(`/events/${id}/registration`, {
+    closed,
+  });
+  return data;
+}
+
 export async function deleteEvent(id: string) {
   await api.delete(`/events/${id}`);
 }

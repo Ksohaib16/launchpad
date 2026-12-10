@@ -15,6 +15,9 @@ datasource db {
 model User {
   id           String       @id @default(uuid()) @db.Uuid
   name         String
+  // The organization's part of its public links, /event/<slug>/<event>.
+  // Made from the name at sign-up.
+  slug         String       @unique
   email        String       @unique
   phone        String
   passwordHash String
@@ -92,6 +95,11 @@ model Event {
   logoKey              String?
   galleryKeys          String[]         @default([])
   status               EventStatus      @default(DRAFT)
+  // The event's part of its public link, /event/<organization>/<slug>. Made
+  // from the name when the event is created, and kept when it is renamed.
+  slug                 String
+  // The organizer stopped registrations by hand.
+  registrationClosed   Boolean          @default(false)
   // The registration form's extra questions (name, email and phone are always
   // asked). Validated by eventFormSchema.
   formFields           Json             @default("[]")
@@ -110,6 +118,7 @@ model Event {
   createdAt            DateTime         @default(now())
   updatedAt            DateTime         @updatedAt
 
+  @@unique([userId, slug])
   @@index([userId, startsAt])
 }
 

@@ -123,6 +123,24 @@ export function useEventStatus(id: string) {
   });
 }
 
+export function useRegistrationClosed(id: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (closed: boolean) =>
+      eventService.setRegistrationClosed(id, closed),
+    onSuccess: (event) => {
+      queryClient.invalidateQueries({ queryKey: eventsKey });
+      toast.add({
+        type: "success",
+        title: event.registrationClosed
+          ? "Registrations closed"
+          : "Registrations open",
+      });
+    },
+  });
+}
+
 export function useDeleteEvent() {
   const queryClient = useQueryClient();
 

@@ -19,9 +19,11 @@ import {
   eventFormSchema,
   eventSchema,
   eventStatusSchema,
+  registrationSchema,
   type EventDto,
   type EventFormDto,
   type EventStatusDto,
+  type RegistrationDto,
 } from './events.schemas.js';
 import { EventsService } from './events.service.js';
 
@@ -75,6 +77,15 @@ export class EventsController {
     @Body({ schema: eventStatusSchema }) body: EventStatusDto,
   ) {
     return this.eventsService.updateStatus(userId, id, body.status);
+  }
+
+  @Put(':id/registration')
+  setRegistration(
+    @CurrentUser('id') userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body({ schema: registrationSchema }) body: RegistrationDto,
+  ) {
+    return this.eventsService.setRegistrationClosed(userId, id, body.closed);
   }
 
   @Delete(':id')

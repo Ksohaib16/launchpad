@@ -77,6 +77,9 @@ export function registrationClosedReason(event: OrgEvent, now = new Date()) {
   if (event.tickets.length === 0) {
     return "Registration isn't open yet.";
   }
+  if (event.registrationClosed) {
+    return "Registration is closed.";
+  }
   if (opens && now < new Date(opens)) {
     return `Registration opens on ${format(opens, "EEEE, d MMMM 'at' h:mm a")}.`;
   }

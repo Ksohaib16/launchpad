@@ -17,7 +17,7 @@ export function LandingShell({
   return (
     <div
       className={cn(
-        "@container min-h-full bg-(--page-bg) text-(--page-text)",
+        "@container min-h-full flex-1 bg-(--page-bg) text-(--page-text)",
         FONTS[root.font],
       )}
       style={

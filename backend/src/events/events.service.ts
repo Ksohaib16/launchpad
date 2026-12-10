@@ -5,12 +5,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { StorageDisk } from '@nestjs/storage';
+import { uniqueSlug } from '../common/slug.js';
 import { validationError } from '../common/validation-error.js';
 import type { Event, TicketCategory } from '../generated/prisma/client.js';
 import { EventStatus } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { EventImage, EventResponse } from './event.types.js';
 import type { EventDto, EventFormDto } from './events.schemas.js';
+import { registrationWindowIssues } from './registration-window.js';
 
 const MAX_GALLERY_IMAGES = 5;
 
@@ -29,8 +31,16 @@ export class EventsService {
 
   async create(userId: string, data: EventDto) {
     this.assertFutureStart(data.startsAt);
+    // Unique within the organization, so two can use the same event name.
+    const slug = await uniqueSlug(data.name, async (candidate) =>
+      Boolean(
+        await this.prisma.event.findUnique({
+          where: { userId_slug: { userId, slug: candidate } },
+        }),
+      ),
+    );
     const event = await this.prisma.event.create({
-      data: { ...data, userId },
+      data: { ...data, userId, slug },
       include: withTickets,
     });
     return this.toResponse(event);
@@ -53,6 +63,16 @@ export class EventsService {
     const existing = await this.findDraft(userId, id);
     if (data.startsAt.getTime() !== existing.startsAt.getTime()) {
       this.assertFutureStart(data.startsAt);
+    }
+    // Registration dates are set in Tickets, and must still fit the new times.
+    if (registrationWindowIssues(data, existing).length > 0) {
+      throw validationError([
+        {
+          path: 'startsAt',
+          message:
+            'Your registration dates fall outside these times. Move them in Tickets first.',
+        },
+      ]);
     }
     const event = await this.prisma.event.update({
       where: { id },
@@ -86,6 +106,35 @@ export class EventsService {
       include: withTickets,
     });
     return this.toResponse(event);
+  }
+
+  // Registrations can be stopped and started again while the event is live.
+  async setRegistrationClosed(userId: string, id: string, closed: boolean) {
+    await this.findOwned(userId, id);
+    const event = await this.prisma.event.update({
+      where: { id },
+      data: { registrationClosed: closed },
+      include: withTickets,
+    });
+    return this.toResponse(event);
+  }
+
+  // The public page's data: a published event with its live page. Anyone
+  // can see it, so the owner's id is left out.
+  async findPublished(organization: string, slug: string) {
+    const event = await this.prisma.event.findFirst({
+      where: {
+        slug,
+        status: EventStatus.PUBLISHED,
+        user: { slug: organization },
+      },
+      include: { ...withTickets, currentPage: true },
+    });
+    if (!event?.currentPage) {
+      throw new NotFoundException('Event not found');
+    }
+    const { userId: _, ...details } = this.toResponse(event);
+    return { ...details, page: event.currentPage.content };
   }
 
   async remove(userId: string, id: string) {
