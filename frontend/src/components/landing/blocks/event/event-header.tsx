@@ -1,5 +1,5 @@
 import type { ComponentConfig } from "@puckeditor/core";
-import Image from "next/image";
+import { CoverImage } from "@/components/cover-image";
 import {
   ButtonLink,
   registerButton,
@@ -130,13 +130,13 @@ function Banner({ url }: { url: string | null }) {
   if (!url) {
     return null;
   }
-  return <Image src={url} alt="" fill unoptimized className="object-cover" />;
+  return <CoverImage src={url} />;
 }
 
 function Logo({ url, className }: { url: string; className: string }) {
   return (
     <div className={cn("relative overflow-hidden bg-current/10", className)}>
-      <Image src={url} alt="" fill unoptimized className="object-cover" />
+      <CoverImage src={url} />
     </div>
   );
 }

@@ -11,7 +11,7 @@ import { EventSummary } from "@/components/landing/blocks/event-info";
 import { LandingShell } from "@/components/landing/landing-shell";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
-import { closedMessage, ticketOptions } from "@/lib/tickets";
+import { closedMessage } from "@/lib/tickets";
 import type { OrgEvent } from "@/types/event";
 import type { Registration } from "@/types/form";
 import type { LandingRoot } from "@/types/landing";
@@ -34,7 +34,7 @@ export function RegisterPage({
   registered?: Registration | null;
   onSubmit: SubmitRegistration;
 }) {
-  const closedReason = closedMessage(event);
+  const closedNote = closedMessage(event);
 
   return (
     <LandingShell root={theme}>
@@ -63,7 +63,7 @@ export function RegisterPage({
               <RegistrationArea
                 event={event}
                 preview={preview}
-                closedReason={closedReason}
+                closedNote={closedNote}
                 onSubmit={onSubmit}
               />
             )}
@@ -78,25 +78,25 @@ export function RegisterPage({
 function RegistrationArea({
   event,
   preview,
-  closedReason,
+  closedNote,
   onSubmit,
 }: {
   event: OrgEvent;
   preview: boolean;
-  closedReason: string | null;
+  closedNote: string | null;
   onSubmit: SubmitRegistration;
 }) {
   return (
     <>
-      {closedReason && (
+      {closedNote && (
         <Alert>
           <InfoIcon />
-          <AlertTitle>{closedReason}</AlertTitle>
+          <AlertTitle>{closedNote}</AlertTitle>
         </Alert>
       )}
-      {(preview || !closedReason) && (
+      {(preview || !closedNote) && (
         <RegistrationForm
-          tickets={ticketOptions(event)}
+          tickets={event.tickets}
           fields={event.formFields}
           onSubmit={onSubmit}
         />

@@ -22,7 +22,6 @@ export interface TicketCategory {
   seatsLeft: number;
 }
 
-// The server decides, the page words it.
 export type ClosedReason = "cancelled" | "closed" | "not_open_yet" | "sold_out";
 
 export interface OrgEvent {
@@ -54,13 +53,15 @@ export interface OrgEvent {
   registrationClosed: boolean;
   createdAt: string;
   updatedAt: string;
-  // Worked out by the server.
+  // The rest is worked out by the server.
   // Like "/event/<organization>/<event>".
   publicPath: string;
-  registrations: number;
+  ended: boolean;
+  registrationCount: number;
   seatsLeft: number;
   // Null = open.
   closedReason: ClosedReason | null;
+  closedMessage: string | null;
   // Null = can publish.
   publishBlocker: string | null;
   // Null = can edit.
@@ -69,30 +70,19 @@ export interface OrgEvent {
   deleteBlocker: string | null;
 }
 
-export type EventPayload = Omit<
+// What the event form sends.
+export type EventPayload = Pick<
   OrgEvent,
-  | "id"
-  | "bannerUrl"
-  | "logoUrl"
-  | "gallery"
-  | "currentPageId"
-  | "formFields"
-  | "tickets"
-  | "capacity"
-  | "registrationOpensAt"
-  | "registrationClosesAt"
-  | "status"
-  | "slug"
-  | "registrationClosed"
-  | "createdAt"
-  | "updatedAt"
-  | "publicPath"
-  | "registrations"
-  | "seatsLeft"
-  | "closedReason"
-  | "publishBlocker"
-  | "lockedReason"
-  | "deleteBlocker"
+  | "name"
+  | "description"
+  | "category"
+  | "mode"
+  | "location"
+  | "startsAt"
+  | "endsAt"
+  | "organizerName"
+  | "contactEmail"
+  | "contactPhone"
 >;
 
 export type PublicEvent = OrgEvent & { page: LandingPage };

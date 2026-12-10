@@ -5,9 +5,10 @@ import { validationError } from '../common/validation-error.js';
 import type { FormField } from '../events/events.schemas.js';
 import { EventsService } from '../events/events.service.js';
 import {
+  CLOSED_MESSAGES,
   closedReason,
+  publicPath,
   ticketSeatsLeft,
-  type ClosedReason,
   type EventWithTickets,
 } from '../events/event-state.js';
 import {
@@ -16,13 +17,6 @@ import {
 } from '../mail/email.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { checkAnswers, type RegisterDto } from './registrations.schemas.js';
-
-const CLOSED_MESSAGES: Record<ClosedReason, string> = {
-  cancelled: 'This event was cancelled',
-  closed: 'Registration is closed',
-  not_open_yet: "Registration isn't open yet",
-  sold_out: 'This event is sold out',
-};
 
 // Letters and digits that can't be mixed up when read out (no 0/O or 1/I).
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -52,20 +46,20 @@ export class RegistrationsService {
   }
 
   async register(organization: string, slug: string, dto: RegisterDto) {
-    const event = await this.events.findPublished(organization, slug);
-    // The questions were checked when the organizer saved the form.
-    const questions = event.formFields as FormField[];
-    const answers = checkAnswers(questions, dto.answers);
+    const eventId = await this.events.findPublicId(organization, slug);
 
-    const confirmed = await this.prisma.$transaction(async (tx) => {
+    const { event, confirmed } = await this.prisma.$transaction(async (tx) => {
       // One registration at a time per event, with fresh data, so the last
       // seat can't go twice and nobody gets in after closing.
-      await tx.$queryRaw`SELECT id FROM "Event" WHERE id = ${event.id}::uuid FOR UPDATE`;
-      const current = await tx.event.findUniqueOrThrow({
-        where: { id: event.id },
+      await tx.$queryRaw`SELECT id FROM "Event" WHERE id = ${eventId}::uuid FOR UPDATE`;
+      const event = await tx.event.findUniqueOrThrow({
+        where: { id: eventId },
         include: { tickets: true },
       });
-      const ticket = this.assertCanRegister(current, dto.ticketId);
+      const ticket = this.assertCanRegister(event, dto.ticketId);
+      // The questions were checked when the organizer saved the form.
+      const questions = event.formFields as FormField[];
+      const answers = checkAnswers(questions, dto.answers);
       const existing = await tx.registration.findUnique({
         where: { eventId_email: { eventId: event.id, email: dto.email } },
       });
@@ -91,12 +85,13 @@ export class RegistrationsService {
           questions,
         },
       });
-      return {
+      const confirmed = {
         code: registration.code,
         name: registration.name,
         email: registration.email,
         ticket: ticket.name,
       };
+      return { event, confirmed };
     });
 
     await this.sendConfirmation(confirmed.email, {
@@ -104,7 +99,7 @@ export class RegistrationsService {
       eventName: event.name,
       startsAt: event.startsAt,
       place: event.location,
-      eventUrl: `${this.appUrl}${event.publicPath}`,
+      eventUrl: this.appUrl + publicPath(organization, event.slug),
     });
     return confirmed;
   }

@@ -1,5 +1,5 @@
 import type { ComponentConfig } from "@puckeditor/core";
-import Image from "next/image";
+import { CoverImage } from "@/components/cover-image";
 import { eventOf } from "@/components/landing/blocks/shared";
 import { cn } from "@/lib/utils";
 import type { OrgEvent } from "@/types/event";
@@ -27,13 +27,7 @@ function Photos({ event, columns }: GalleryProps & { event: OrgEvent }) {
           key={photo.key}
           className="relative aspect-square overflow-hidden rounded-xl"
         >
-          <Image
-            src={photo.url}
-            alt=""
-            fill
-            unoptimized
-            className="object-cover"
-          />
+          <CoverImage src={photo.url} />
         </div>
       ))}
     </div>

@@ -1,48 +1,39 @@
 "use client";
 
-import { BanIcon, EllipsisIcon } from "lucide-react";
+import { BanIcon, Trash2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CancelEventDialog } from "@/components/events/cancel-event-dialog";
 import { DeleteEventDialog } from "@/components/events/delete-event-dialog";
-import { DeleteEventItem } from "@/components/events/delete-event-item";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import type { OrgEvent } from "@/types/event";
 
+// Cancel and delete, in the event header.
 export function EventActions({ event }: { event: OrgEvent }) {
   const router = useRouter();
   const [dialog, setDialog] = useState<"cancel" | "delete" | null>(null);
-  const closeDialog = (open: boolean) => !open && setDialog(null);
+  const closeDialog = (open: boolean) => {
+    if (!open) setDialog(null);
+  };
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button variant="outline" size="icon" aria-label="More actions" />
-          }
-        >
-          <EllipsisIcon />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
-          {event.status !== "CANCELLED" && (
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => setDialog("cancel")}
-            >
-              <BanIcon />
-              Cancel event
-            </DropdownMenuItem>
-          )}
-          <DeleteEventItem event={event} onClick={() => setDialog("delete")} />
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {event.status !== "CANCELLED" && (
+        <Button variant="outline" onClick={() => setDialog("cancel")}>
+          <BanIcon data-icon="inline-start" />
+          Cancel event
+        </Button>
+      )}
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label="Delete event"
+        title={event.deleteBlocker ?? "Delete event"}
+        disabled={event.deleteBlocker !== null}
+        onClick={() => setDialog("delete")}
+      >
+        <Trash2Icon />
+      </Button>
       <CancelEventDialog
         event={event}
         open={dialog === "cancel"}

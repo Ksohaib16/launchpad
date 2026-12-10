@@ -6,6 +6,7 @@ import {
   type FieldValues,
   type Path,
 } from "react-hook-form";
+import { OptionalTag } from "@/components/optional-tag";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Field,
@@ -129,10 +130,8 @@ function ChoiceCard({
 function Legend({ label, optional }: { label: string; optional?: boolean }) {
   return (
     <FieldLegend variant="label">
-      {label}
-      {optional && (
-        <span className="font-normal text-muted-foreground"> Optional</span>
-      )}
+      {/* A legend isn't a flex row like a label, so it needs the space. */}
+      {label} {optional && <OptionalTag />}
     </FieldLegend>
   );
 }

@@ -7,7 +7,7 @@ import { toEventPayload } from "@/lib/events";
 import type { TicketsPayload } from "@/lib/tickets";
 import type { EventInput } from "@/schemas/event.schema";
 import * as eventService from "@/services/event.service";
-import type { EventStatus } from "@/types/event";
+import type { EventStatus, OrgEvent } from "@/types/event";
 import type { FormField } from "@/types/form";
 
 export const eventsKey = ["events"];
@@ -30,7 +30,8 @@ export function useCurrentEvent() {
 }
 
 // The event in the URL, for pages that edit it. Null while it loads; a
-// published event is locked, so the error page explains that instead.
+// locked event goes to the error page with the server's reason. It waits for
+// fresh data because editors copy the event once, when they open.
 export function useDraftEvent() {
   const { data: event, isFetchedAfterMount } = useCurrentEvent();
   if (!event || !isFetchedAfterMount) {
@@ -72,96 +73,80 @@ export function useSaveEvent(id?: string) {
   });
 }
 
-export function useSaveEventForm(id: string) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (fields: FormField[]) =>
-      eventService.updateEventForm(id, fields),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: eventsKey });
-      toast.add({ type: "success", title: "Form saved" });
-    },
-  });
+interface Toast {
+  title: string;
+  description?: string;
 }
 
-export function useSaveTickets(id: string) {
+// Changes an event, refreshes every event query, and says so. Forms show
+// their own errors, so the error toast is only for buttons.
+function useEventMutation<Input>(
+  mutationFn: (input: Input) => Promise<OrgEvent>,
+  success: (event: OrgEvent) => Toast,
+  errorTitle?: string,
+) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: TicketsPayload) =>
-      eventService.updateEventTickets(id, input),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: eventsKey });
-      toast.add({ type: "success", title: "Tickets saved" });
-    },
-  });
-}
-
-export function useEventStatus(id: string) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (status: EventStatus) =>
-      eventService.updateEventStatus(id, status),
+    mutationFn,
     onSuccess: (event) => {
       queryClient.invalidateQueries({ queryKey: eventsKey });
-      toast.add({
-        type: "success",
-        title:
-          event.status === "PUBLISHED"
-            ? "Event published"
-            : "Event unpublished",
-      });
+      toast.add({ type: "success", ...success(event) });
     },
-    onError: (error) =>
-      toast.add({
-        type: "error",
-        title: "Couldn't update",
-        description: error.message,
-      }),
-  });
-}
-
-export function useRegistrationClosed(id: string) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (closed: boolean) =>
-      eventService.setRegistrationClosed(id, closed),
-    onSuccess: (event) => {
-      queryClient.invalidateQueries({ queryKey: eventsKey });
-      toast.add({
-        type: "success",
-        title: event.registrationClosed
-          ? "Registrations closed"
-          : "Registrations open",
-      });
+    onError: (error) => {
+      if (errorTitle) {
+        toast.add({
+          type: "error",
+          title: errorTitle,
+          description: error.message,
+        });
+      }
     },
   });
 }
 
-export function useCancelEvent(id: string) {
-  const queryClient = useQueryClient();
+export const useSaveEventForm = (id: string) =>
+  useEventMutation(
+    (fields: FormField[]) => eventService.updateEventForm(id, fields),
+    () => ({ title: "Form saved" }),
+  );
 
-  return useMutation({
-    mutationFn: () => eventService.cancelEvent(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: eventsKey });
-      toast.add({
-        type: "success",
-        title: "Event cancelled",
-        description: "Everyone registered has been emailed.",
-      });
-    },
-    onError: (error) =>
-      toast.add({
-        type: "error",
-        title: "Couldn't cancel the event",
-        description: error.message,
-      }),
-  });
-}
+export const useSaveTickets = (id: string) =>
+  useEventMutation(
+    (input: TicketsPayload) => eventService.updateEventTickets(id, input),
+    () => ({ title: "Tickets saved" }),
+  );
+
+export const useEventStatus = (id: string) =>
+  useEventMutation(
+    (status: EventStatus) => eventService.updateEventStatus(id, status),
+    (event) => ({
+      title:
+        event.status === "PUBLISHED" ? "Event published" : "Event unpublished",
+    }),
+    "Couldn't update",
+  );
+
+export const useRegistrationClosed = (id: string) =>
+  useEventMutation(
+    (closed: boolean) => eventService.setRegistrationClosed(id, closed),
+    (event) => ({
+      title: event.registrationClosed
+        ? "Registrations closed"
+        : "Registrations open",
+    }),
+    "Couldn't update registrations",
+  );
+
+export const useCancelEvent = (id: string) =>
+  useEventMutation(
+    () => eventService.cancelEvent(id),
+    () => ({
+      title: "Event cancelled",
+      description: "Everyone registered has been emailed.",
+    }),
+    "Couldn't cancel the event",
+  );
 
 export function useDeleteEvent() {
   const queryClient = useQueryClient();

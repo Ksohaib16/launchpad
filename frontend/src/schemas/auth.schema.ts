@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { phone } from "@/schemas/common";
 import { imageFile } from "@/schemas/image.schema";
 
 const email = z.email("Enter a valid email address").trim().toLowerCase();
@@ -6,10 +7,7 @@ const email = z.email("Enter a valid email address").trim().toLowerCase();
 export const signUpSchema = z.object({
   name: z.string().trim().min(1, "Enter your organization's name").max(100),
   email,
-  phone: z
-    .string()
-    .trim()
-    .regex(/^\+?[0-9 -]{7,20}$/, "Enter a valid phone number"),
+  phone,
   password: z
     .string()
     .min(8, "Use at least 8 characters")

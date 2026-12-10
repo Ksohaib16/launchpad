@@ -6,6 +6,7 @@ import { StorageModule } from '@nestjs/storage';
 import { z } from 'zod';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { schemaIssuesError } from './common/validation-error.js';
 import { EventsModule } from './events/events.module.js';
@@ -55,6 +56,7 @@ import { UsersModule } from './users/users.module.js';
     PagesModule,
     TicketsModule,
     RegistrationsModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [

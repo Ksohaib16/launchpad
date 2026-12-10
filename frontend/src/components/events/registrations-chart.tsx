@@ -1,6 +1,6 @@
 "use client";
 
-import { eachDayOfInterval, format, parseISO } from "date-fns";
+import { eachDayOfInterval, format, min, parseISO, subDays } from "date-fns";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import {
   ChartContainer,
@@ -16,13 +16,16 @@ const chartConfig = {
   count: { label: "Registrations", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
-// Fill in empty days so gaps show.
+// Always a few days wide, so one busy day isn't a single bar in the middle.
+const MIN_DAYS = 14;
+
+// Every day up to the last registration, with 0 on quiet days.
 function withEmptyDays(days: DayCount[]) {
   const counts = new Map(days.map(({ day, count }) => [day, count]));
-  return eachDayOfInterval({
-    start: parseISO(days[0].day),
-    end: parseISO(days[days.length - 1].day),
-  }).map((date) => {
+  const first = parseISO(days[0].day);
+  const last = parseISO(days[days.length - 1].day);
+  const start = min([first, subDays(last, MIN_DAYS - 1)]);
+  return eachDayOfInterval({ start, end: last }).map((date) => {
     const count = counts.get(format(date, "yyyy-MM-dd")) ?? 0;
     return { label: format(date, "d MMM"), count };
   });

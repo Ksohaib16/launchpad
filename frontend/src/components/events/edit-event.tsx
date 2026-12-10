@@ -2,17 +2,14 @@
 
 import { EventForm } from "@/components/events/event-form";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCurrentEvent } from "@/hooks/use-events";
+import { useDraftEvent } from "@/hooks/use-events";
 import { toEventInput } from "@/lib/events";
 
 export function EditEvent() {
-  const { data: event, isFetchedAfterMount } = useCurrentEvent();
+  const event = useDraftEvent();
 
-  if (!event || !isFetchedAfterMount) {
+  if (!event) {
     return <Skeleton className="h-96 rounded-xl" />;
-  }
-  if (event.lockedReason) {
-    throw new Error(event.lockedReason);
   }
 
   return <EventForm defaultValues={toEventInput(event)} event={event} />;

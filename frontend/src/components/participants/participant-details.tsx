@@ -37,7 +37,9 @@ export function ParticipantDetails({
   return (
     <Sheet
       open={participant !== null}
-      onOpenChange={(open) => !open && onClose()}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
       <SheetContent>
         {participant && (

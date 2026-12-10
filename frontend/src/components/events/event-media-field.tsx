@@ -1,8 +1,8 @@
 "use client";
 
 import { ImageIcon, Trash2Icon, UploadIcon } from "lucide-react";
-import Image from "next/image";
 import { Controller, useFormState, type Control } from "react-hook-form";
+import { CoverImage } from "@/components/cover-image";
 import { IMAGE_HINT, ImageFileInput } from "@/components/image-field";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -94,7 +94,7 @@ function LogoBadge({
       className="group/logo relative flex size-20 cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border-4 border-card bg-muted text-muted-foreground shadow-sm"
     >
       {url ? (
-        <Image src={url} alt="" fill unoptimized className="object-cover" />
+        <CoverImage src={url} />
       ) : (
         <>
           <ImageIcon className="size-5" />
@@ -144,7 +144,7 @@ function BannerPicker({
 
   return (
     <div className="relative aspect-3/1 w-full overflow-hidden rounded-xl border">
-      <Image src={url} alt="" fill unoptimized className="object-cover" />
+      <CoverImage src={url} />
       <div className="absolute right-3 bottom-3 flex gap-2">
         <Button
           variant="secondary"

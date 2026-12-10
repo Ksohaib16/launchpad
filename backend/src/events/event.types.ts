@@ -9,10 +9,13 @@ export type EventResponse = Omit<Event, EventImage | 'galleryKeys'> & {
   gallery: { key: string; url: string }[];
   tickets: (TicketCategory & { seatsLeft: number })[];
   publicPath: string;
-  registrations: number;
+  ended: boolean;
+  registrationCount: number;
   seatsLeft: number;
   // Null = open.
   closedReason: ClosedReason | null;
+  // The reason in words.
+  closedMessage: string | null;
   // Null = can publish.
   publishBlocker: string | null;
   // Null = can edit.

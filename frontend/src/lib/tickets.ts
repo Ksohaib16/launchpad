@@ -1,7 +1,6 @@
 import { format } from "date-fns";
-import type { TicketOption } from "@/components/registration/ticket-field";
 import type { TicketsInput } from "@/schemas/ticket.schema";
-import type { ClosedReason, OrgEvent, TicketType } from "@/types/event";
+import type { OrgEvent, TicketType } from "@/types/event";
 
 // How people get a ticket. Only free for now; adding { value: "PAID", ... }
 // here (and a price) is all the dropdown and labels need.
@@ -51,27 +50,11 @@ export function toTicketsPayload(input: TicketsInput) {
 }
 export type TicketsPayload = ReturnType<typeof toTicketsPayload>;
 
-export function ticketOptions(event: OrgEvent): TicketOption[] {
-  return event.tickets.map((ticket) => ({
-    id: ticket.id,
-    name: ticket.name,
-    description: ticket.description,
-    type: ticketTypeLabel(ticket.type),
-    left: ticket.seatsLeft,
-  }));
-}
-
-const CLOSED_MESSAGES: Record<ClosedReason, string> = {
-  cancelled: "This event was cancelled.",
-  closed: "Registration is closed.",
-  not_open_yet: "Registration isn't open yet.",
-  sold_out: "This event is sold out.",
-};
-
 // Opening date in the visitor's time zone.
-export function closedMessage({ closedReason, registrationOpensAt }: OrgEvent) {
-  if (closedReason === "not_open_yet" && registrationOpensAt) {
-    return `Registration opens on ${format(registrationOpensAt, "EEEE, d MMMM 'at' h:mm a")}.`;
+export function closedMessage(event: OrgEvent) {
+  const opens = event.registrationOpensAt;
+  if (event.closedReason === "not_open_yet" && opens) {
+    return `Registration opens on ${format(opens, "EEEE, d MMMM 'at' h:mm a")}.`;
   }
-  return closedReason && CLOSED_MESSAGES[closedReason];
+  return event.closedMessage;
 }

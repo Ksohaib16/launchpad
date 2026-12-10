@@ -6,6 +6,7 @@ import {
   type FieldValues,
   type Path,
 } from "react-hook-form";
+import { OptionalTag } from "@/components/optional-tag";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -45,11 +46,7 @@ export function SelectField<T extends FieldValues>({
         <Field data-invalid={fieldState.invalid}>
           <FieldLabel htmlFor={name}>
             {label}
-            {optional && (
-              <span className="font-normal text-muted-foreground">
-                Optional
-              </span>
-            )}
+            {optional && <OptionalTag />}
           </FieldLabel>
           <Select
             items={options}

@@ -11,6 +11,7 @@ import {
 } from "react-hook-form";
 import { EditorHeader } from "@/components/editor-header";
 import { ListItemActions } from "@/components/list-item-actions";
+import { OptionalTag } from "@/components/optional-tag";
 import { RegistrationForm } from "@/components/registration/registration-form";
 import { SelectField } from "@/components/select-field";
 import { TextField } from "@/components/text-field";
@@ -28,6 +29,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useDraftEvent, useSaveEventForm } from "@/hooks/use-events";
 import {
   FIELD_TYPES,
@@ -37,7 +39,6 @@ import {
   withCleanOptions,
 } from "@/lib/form";
 import { showServerErrors } from "@/lib/form-errors";
-import { ticketOptions } from "@/lib/tickets";
 import {
   formBuilderSchema,
   type FormBuilderInput,
@@ -63,6 +64,8 @@ function FormEditor({ event }: { event: OrgEvent }) {
     name: "fields",
   });
   const questions = useWatch({ control: form.control, name: "fields" });
+  // Updates once typing pauses, not on every key.
+  const preview = useDebouncedValue(questions);
   const saveForm = useSaveEventForm(event.id);
 
   const save = form.handleSubmit(({ fields }) =>
@@ -108,9 +111,9 @@ function FormEditor({ event }: { event: OrgEvent }) {
           <CardContent>
             {/* Remounts when a question changes, so it uses the new rules. */}
             <RegistrationForm
-              key={JSON.stringify(questions)}
-              tickets={ticketOptions(event)}
-              fields={questions.map(withCleanOptions)}
+              key={JSON.stringify(preview)}
+              tickets={event.tickets}
+              fields={preview.map(withCleanOptions)}
               onSubmit={() =>
                 toast.add({ type: "success", title: "Looks good" })
               }
@@ -248,7 +251,7 @@ function LimitField({
         <Field data-invalid={fieldState.invalid}>
           <FieldLabel htmlFor={field.name}>
             {limit === "min" ? "Minimum" : "Maximum"}
-            <span className="font-normal text-muted-foreground">Optional</span>
+            <OptionalTag />
           </FieldLabel>
           <Input
             id={field.name}

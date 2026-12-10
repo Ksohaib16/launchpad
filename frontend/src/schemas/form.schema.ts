@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { hasOptions } from "@/lib/form";
+import { phone } from "@/schemas/common";
 import type { FieldType, FormField } from "@/types/form";
 
 // The form builder: the same rules the server checks.
@@ -32,7 +33,6 @@ export const formBuilderSchema = z.object({
 export type FormBuilderInput = z.infer<typeof formBuilderSchema>;
 
 const NUMBER = /^-?\d+(\.\d+)?$/;
-const PHONE = /^\+?[0-9 -]{7,20}$/;
 
 function lengthRule({ min, max }: FormField) {
   let rule = z.string();
@@ -59,7 +59,7 @@ const RULES: Record<
   short_text: lengthRule,
   long_text: lengthRule,
   email: () => z.email("Enter a valid email"),
-  phone: () => z.string().regex(PHONE, "Enter a valid phone number"),
+  phone: () => phone,
   number: numberRule,
   date: () => z.iso.date("Enter a date"),
   dropdown: choiceRule,
@@ -84,7 +84,7 @@ export function registrationSchema(fields: FormField[], hasTickets: boolean) {
     ticketId: hasTickets ? z.string().min(1, "Pick a ticket") : z.string(),
     name: z.string().trim().min(1, "Enter your name").max(150),
     email: z.email("Enter a valid email"),
-    phone: z.string().trim().regex(PHONE, "Enter a valid phone number"),
+    phone,
     answers: z.object(
       Object.fromEntries(
         fields.map((field) => [field.id, answerSchema(field)]),

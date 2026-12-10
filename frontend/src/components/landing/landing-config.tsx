@@ -7,8 +7,9 @@ import { LandingShell } from "@/components/landing/landing-shell";
 import { DEFAULT_THEME } from "@/components/landing/landing-templates";
 import type { LandingBlocks, LandingRoot } from "@/types/landing";
 
-const namesOf = <Blocks extends object>(blocks: Blocks) =>
-  Object.keys(blocks) as (keyof Blocks & keyof LandingBlocks)[];
+// The block names in one group, for the editor's side panel.
+const namesOf = (blocks: object) =>
+  Object.keys(blocks) as (keyof LandingBlocks)[];
 
 export const landingConfig: Config<LandingBlocks, LandingRoot> = {
   categories: {

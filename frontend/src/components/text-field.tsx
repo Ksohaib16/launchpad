@@ -6,6 +6,7 @@ import {
   type FieldValues,
   type Path,
 } from "react-hook-form";
+import { OptionalTag } from "@/components/optional-tag";
 import { PasswordInput } from "@/components/password-input";
 import {
   Field,
@@ -67,11 +68,7 @@ export function TextField<T extends FieldValues>({
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={name}>
               {label}
-              {optional && (
-                <span className="font-normal text-muted-foreground">
-                  Optional
-                </span>
-              )}
+              {optional && <OptionalTag />}
             </FieldLabel>
             {multiline ? (
               <Textarea {...inputProps} />

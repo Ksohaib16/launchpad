@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { EVENT_CATEGORIES, EVENT_MODES } from "@/lib/events";
+import { phone } from "@/schemas/common";
 import { imageFile } from "@/schemas/image.schema";
 
 const meetingLink = z.url({ protocol: /^https?$/ });
@@ -27,10 +28,7 @@ export const eventSchema = z
       .min(1, "Enter the organizer's name")
       .max(150),
     contactEmail: z.email("Enter a valid email address").trim().toLowerCase(),
-    contactPhone: z
-      .string()
-      .trim()
-      .regex(/^\+?[0-9 -]{7,20}$/, "Enter a valid phone number"),
+    contactPhone: phone,
     media: z.object({
       banner: imageFile.optional(),
       logo: imageFile.optional(),

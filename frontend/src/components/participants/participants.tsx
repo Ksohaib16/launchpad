@@ -2,18 +2,11 @@
 
 import { SearchXIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
+import { EmptyState } from "@/components/empty-state";
 import { ParticipantDetails } from "@/components/participants/participant-details";
 import { ParticipantsFilters } from "@/components/participants/participants-filters";
 import { ParticipantsTable } from "@/components/participants/participants-table";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useCurrentEvent } from "@/hooks/use-events";
@@ -37,19 +30,13 @@ export function Participants() {
   if (!event) {
     return <Skeleton className="h-96 rounded-xl" />;
   }
-  if (event.registrations === 0) {
+  if (event.registrationCount === 0) {
     return (
-      <Empty className="rounded-xl border border-dashed">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <UsersIcon />
-          </EmptyMedia>
-          <EmptyTitle>No registrations yet</EmptyTitle>
-          <EmptyDescription>
-            People who register on your event page show up here.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <EmptyState
+        icon={<UsersIcon />}
+        title="No registrations yet"
+        description="People who register on your event page show up here."
+      />
     );
   }
 
@@ -93,20 +80,15 @@ function ParticipantsResults({
   }
   if (participants.length === 0) {
     return (
-      <Empty className="rounded-xl border border-dashed">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <SearchXIcon />
-          </EmptyMedia>
-          <EmptyTitle>No one matches</EmptyTitle>
-          <EmptyDescription>Try another search or date range.</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button variant="outline" onClick={onClear}>
-            Clear filters
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <EmptyState
+        icon={<SearchXIcon />}
+        title="No one matches"
+        description="Try another search or date range."
+      >
+        <Button variant="outline" onClick={onClear}>
+          Clear filters
+        </Button>
+      </EmptyState>
     );
   }
 

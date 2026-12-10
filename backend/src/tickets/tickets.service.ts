@@ -8,7 +8,7 @@ import {
   type EventWithTickets,
 } from '../events/event-state.js';
 import type { TicketCategory } from '../generated/prisma/client.js';
-import { EventsService, withTickets } from '../events/events.service.js';
+import { EventsService, eventInclude } from '../events/events.service.js';
 import { registrationWindowIssues } from '../events/registration-window.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { TicketsDto } from './tickets.schemas.js';
@@ -38,14 +38,16 @@ export class TicketsService {
       await tx.ticketCategory.deleteMany({ where: { id: { in: removed } } });
       for (const [position, { id, ...ticket }] of tickets.entries()) {
         const data = { ...ticket, position };
-        await (id
-          ? tx.ticketCategory.update({ where: { id }, data })
-          : tx.ticketCategory.create({ data: { ...data, eventId } }));
+        if (id) {
+          await tx.ticketCategory.update({ where: { id }, data });
+        } else {
+          await tx.ticketCategory.create({ data: { ...data, eventId } });
+        }
       }
       return tx.event.update({
         where: { id: eventId },
         data: settings,
-        include: withTickets,
+        include: eventInclude,
       });
     });
     return this.events.toResponse(saved);
@@ -53,22 +55,24 @@ export class TicketsService {
 
   // Seats people already took can't be given away.
   private seatIssues(event: EventWithTickets, dto: TicketsDto) {
-    const taken = new Map(
-      event.tickets.map((ticket) => [ticket.id, ticket.taken]),
-    );
-    const issues: ValidationIssue[] = dto.tickets.flatMap(
-      ({ id, seats }, i) => {
-        if (id && !taken.has(id)) {
-          return [
-            { path: `tickets.${i}.name`, message: 'Ticket type not found' },
-          ];
-        }
-        const takenSeats = id ? (taken.get(id) ?? 0) : 0;
-        return seats < takenSeats
-          ? [{ path: `tickets.${i}.seats`, message: `${takenSeats} are taken` }]
-          : [];
-      },
-    );
+    const issues: ValidationIssue[] = [];
+    for (const [i, { id, seats }] of dto.tickets.entries()) {
+      if (!id) {
+        continue;
+      }
+      const saved = event.tickets.find((ticket) => ticket.id === id);
+      if (!saved) {
+        issues.push({
+          path: `tickets.${i}.name`,
+          message: 'Ticket type not found',
+        });
+      } else if (seats < saved.taken) {
+        issues.push({
+          path: `tickets.${i}.seats`,
+          message: `${saved.taken} are taken`,
+        });
+      }
+    }
 
     const registrations = registrationCount(event);
     if (dto.capacity !== null && dto.capacity < registrations) {

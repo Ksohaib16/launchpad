@@ -9,9 +9,9 @@ import {
   VideoIcon,
 } from "lucide-react";
 import { format, isThisYear } from "date-fns";
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { CoverImage } from "@/components/cover-image";
 import { DeleteEventDialog } from "@/components/events/delete-event-dialog";
 import { DeleteEventItem } from "@/components/events/delete-event-item";
 import { StatusPill } from "@/components/events/status-pill";
@@ -78,7 +78,10 @@ export function EventRow({ event }: { event: OrgEvent }) {
           <EllipsisIcon />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem render={<Link href={`${eventUrl}/edit`} />}>
+          <DropdownMenuItem
+            disabled={event.lockedReason !== null}
+            render={<Link href={`${eventUrl}/edit`} />}
+          >
             <PencilIcon />
             Edit details
           </DropdownMenuItem>
@@ -122,15 +125,7 @@ function Thumbnail({ event }: { event: OrgEvent }) {
 
   return (
     <div className="relative hidden h-12 w-20 shrink-0 overflow-hidden rounded-md border bg-linear-to-br from-muted to-muted-foreground/15 sm:block">
-      {imageUrl && (
-        <Image
-          src={imageUrl}
-          alt=""
-          fill
-          unoptimized
-          className="object-cover"
-        />
-      )}
+      {imageUrl && <CoverImage src={imageUrl} />}
     </div>
   );
 }

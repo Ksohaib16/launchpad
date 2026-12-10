@@ -8,15 +8,18 @@ import {
 import { StorageDisk } from '@nestjs/storage';
 import { uniqueSlug } from '../common/slug.js';
 import { validationError } from '../common/validation-error.js';
-import type { Event } from '../generated/prisma/client.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { EventStatus } from '../generated/prisma/enums.js';
 import { EmailService } from '../mail/email.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
+  CLOSED_MESSAGES,
   closedReason,
   deleteBlocker,
   eventSeatsLeft,
+  hasEnded,
   PUBLIC_STATUSES,
+  publicPath,
   type EventWithTickets,
   lockedReason,
   publishBlocker,
@@ -29,8 +32,8 @@ import { registrationWindowIssues } from './registration-window.js';
 
 const MAX_GALLERY_IMAGES = 5;
 
-// Tickets in order, plus the org slug for the public link.
-export const withTickets = {
+// What toResponse needs: tickets in order, and the org slug for the link.
+export const eventInclude = {
   tickets: { orderBy: { position: 'asc' } },
   user: { select: { slug: true } },
 } as const;
@@ -58,7 +61,7 @@ export class EventsService {
     );
     const event = await this.prisma.event.create({
       data: { ...data, userId, slug },
-      include: withTickets,
+      include: eventInclude,
     });
     return this.toResponse(event);
   }
@@ -67,7 +70,7 @@ export class EventsService {
     const events = await this.prisma.event.findMany({
       where: { userId },
       orderBy: { startsAt: 'desc' },
-      include: withTickets,
+      include: eventInclude,
     });
     return events.map((event) => this.toResponse(event));
   }
@@ -91,71 +94,46 @@ export class EventsService {
         },
       ]);
     }
-    const event = await this.prisma.event.update({
-      where: { id },
-      data,
-      include: withTickets,
-    });
-    return this.toResponse(event);
+    return this.updateAndRespond(id, data);
   }
 
   async updateForm(userId: string, id: string, { fields }: EventFormDto) {
     await this.findDraft(userId, id);
-    const event = await this.prisma.event.update({
-      where: { id },
-      data: { formFields: fields },
-      include: withTickets,
-    });
-    return this.toResponse(event);
+    return this.updateAndRespond(id, { formFields: fields });
   }
 
   async updateStatus(userId: string, id: string, status: EventStatus) {
     const existing = await this.findActive(userId, id);
-    const blocker = publishBlocker(existing);
-    if (status === EventStatus.PUBLISHED && blocker) {
-      throw new BadRequestException(blocker);
+    if (status === EventStatus.PUBLISHED) {
+      const blocker = publishBlocker(existing);
+      if (blocker) {
+        throw new BadRequestException(blocker);
+      }
     }
-    const event = await this.prisma.event.update({
-      where: { id },
-      data: { status },
-      include: withTickets,
-    });
-    return this.toResponse(event);
+    return this.updateAndRespond(id, { status });
   }
 
   // Registrations can be stopped and started again while the event is live.
   async setRegistrationClosed(userId: string, id: string, closed: boolean) {
     await this.findActive(userId, id);
-    const event = await this.prisma.event.update({
-      where: { id },
-      data: { registrationClosed: closed },
-      include: withTickets,
-    });
-    return this.toResponse(event);
+    return this.updateAndRespond(id, { registrationClosed: closed });
   }
 
   // Final. Emails everyone registered.
   async cancel(userId: string, id: string) {
     await this.findActive(userId, id);
-    const event = await this.prisma.event.update({
-      where: { id },
-      data: { status: EventStatus.CANCELLED },
-      include: withTickets,
+    const event = await this.updateAndRespond(id, {
+      status: EventStatus.CANCELLED,
     });
     await this.emailCancellation(event);
-    return this.toResponse(event);
+    return event;
   }
 
-  // The public page's data: a published event with its live page. Anyone
-  // can see it, so the owner's id is left out.
+  // Anyone can see it, so the owner's id is left out.
   async findPublished(organization: string, slug: string) {
     const event = await this.prisma.event.findFirst({
-      where: {
-        slug,
-        status: { in: PUBLIC_STATUSES },
-        user: { slug: organization },
-      },
-      include: { ...withTickets, currentPage: true },
+      where: this.publicWhere(organization, slug),
+      include: { ...eventInclude, currentPage: true },
     });
     if (!event?.currentPage) {
       throw new NotFoundException('Event not found');
@@ -163,6 +141,18 @@ export class EventsService {
     const { currentPage, ...rest } = event;
     const { userId: _, ...details } = this.toResponse(rest);
     return { ...details, page: currentPage.content };
+  }
+
+  // Registration reads the rest itself, under its lock.
+  async findPublicId(organization: string, slug: string) {
+    const event = await this.prisma.event.findFirst({
+      where: this.publicWhere(organization, slug),
+      select: { id: true },
+    });
+    if (!event) {
+      throw new NotFoundException('Event not found');
+    }
+    return event.id;
   }
 
   async remove(userId: string, id: string) {
@@ -189,13 +179,9 @@ export class EventsService {
       await this.disk.delete(key);
       throw error;
     });
-    const updated = await this.prisma.event.update({
-      where: { id },
-      data: { [image]: key },
-      include: withTickets,
-    });
+    const updated = await this.updateAndRespond(id, { [image]: key });
     await this.deleteFiles(event[image]);
-    return this.toResponse(updated);
+    return updated;
   }
 
   async addGalleryImage(userId: string, id: string, key: string) {
@@ -209,12 +195,7 @@ export class EventsService {
         `An event can have up to ${MAX_GALLERY_IMAGES} photos`,
       );
     }
-    const updated = await this.prisma.event.update({
-      where: { id },
-      data: { galleryKeys: { push: key } },
-      include: withTickets,
-    });
-    return this.toResponse(updated);
+    return this.updateAndRespond(id, { galleryKeys: { push: key } });
   }
 
   async removeGalleryImage(userId: string, id: string, key: string) {
@@ -222,17 +203,29 @@ export class EventsService {
     if (!event.galleryKeys.includes(key)) {
       throw new NotFoundException('Photo not found');
     }
-    const updated = await this.prisma.event.update({
-      where: { id },
-      data: {
-        galleryKeys: event.galleryKeys.filter(
-          (galleryKey) => galleryKey !== key,
-        ),
-      },
-      include: withTickets,
-    });
+    const galleryKeys = event.galleryKeys.filter((saved) => saved !== key);
+    const updated = await this.updateAndRespond(id, { galleryKeys });
     await this.disk.delete(key);
-    return this.toResponse(updated);
+    return updated;
+  }
+
+  private async updateAndRespond(id: string, data: Prisma.EventUpdateInput) {
+    const event = await this.prisma.event.update({
+      where: { id },
+      data,
+      include: eventInclude,
+    });
+    return this.toResponse(event);
+  }
+
+  // Published or cancelled, with a live page.
+  private publicWhere(organization: string, slug: string) {
+    return {
+      slug,
+      status: { in: PUBLIC_STATUSES },
+      user: { slug: organization },
+      currentPageId: { not: null },
+    };
   }
 
   private assertFutureStart(startsAt: Date) {
@@ -246,7 +239,7 @@ export class EventsService {
   private async findOwned(userId: string, id: string) {
     const event = await this.prisma.event.findFirst({
       where: { id, userId },
-      include: withTickets,
+      include: eventInclude,
     });
     if (!event) {
       throw new NotFoundException('Event not found');
@@ -273,7 +266,7 @@ export class EventsService {
   }
 
   // A failed email is only logged.
-  private async emailCancellation(event: Event) {
+  private async emailCancellation(event: EventResponse) {
     const registrations = await this.prisma.registration.findMany({
       where: { eventId: event.id },
       select: { name: true, email: true, code: true },
@@ -311,6 +304,7 @@ export class EventsService {
   // Adds image links and the event-state.ts results for the page.
   toResponse(event: EventWithOrg): EventResponse {
     const { bannerKey, logoKey, galleryKeys, user, ...details } = event;
+    const reason = closedReason(event);
     return {
       ...details,
       tickets: event.tickets.map((ticket) => ({
@@ -320,10 +314,12 @@ export class EventsService {
       bannerUrl: bannerKey ? this.disk.url(bannerKey) : null,
       logoUrl: logoKey ? this.disk.url(logoKey) : null,
       gallery: galleryKeys.map((key) => ({ key, url: this.disk.url(key) })),
-      publicPath: `/event/${user.slug}/${event.slug}`,
-      registrations: registrationCount(event),
+      publicPath: publicPath(user.slug, event.slug),
+      ended: hasEnded(event),
+      registrationCount: registrationCount(event),
       seatsLeft: eventSeatsLeft(event),
-      closedReason: closedReason(event),
+      closedReason: reason,
+      closedMessage: reason && CLOSED_MESSAGES[reason],
       publishBlocker: publishBlocker(event),
       deleteBlocker: deleteBlocker(event),
       lockedReason: lockedReason(event.status),

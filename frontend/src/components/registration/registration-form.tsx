@@ -5,10 +5,7 @@ import { useForm, type Control } from "react-hook-form";
 import { CheckboxesField, RadioField } from "@/components/choice-field";
 import { FormAlert } from "@/components/form-alert";
 import { SelectField } from "@/components/select-field";
-import {
-  TicketField,
-  type TicketOption,
-} from "@/components/registration/ticket-field";
+import { TicketField } from "@/components/registration/ticket-field";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -21,13 +18,14 @@ import {
 } from "@/components/ui/field";
 import { showServerErrors } from "@/lib/form-errors";
 import { registrationSchema } from "@/schemas/form.schema";
+import type { TicketCategory } from "@/types/event";
 import type { FormField, RegistrationInput } from "@/types/form";
 
 // Returns a promise when it saves, so the form can wait and show its errors.
 export type SubmitRegistration = (input: RegistrationInput) => unknown;
 
 interface RegistrationFormProps {
-  tickets: TicketOption[];
+  tickets: TicketCategory[];
   fields: FormField[];
   onSubmit: SubmitRegistration;
 }

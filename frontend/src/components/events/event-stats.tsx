@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Stat } from "@/components/stat";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentEvent } from "@/hooks/use-events";
@@ -23,15 +24,6 @@ const RegistrationsChart = dynamic(
     ),
   { loading: () => <Skeleton className="h-48 rounded-lg" /> },
 );
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex flex-col gap-1 rounded-lg border p-4">
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <span className="text-3xl font-semibold tabular-nums">{value}</span>
-    </div>
-  );
-}
 
 export function EventStats() {
   const { data: event } = useCurrentEvent();
@@ -58,7 +50,7 @@ export function EventStats() {
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Stat label="Total registrations" value={event.registrations} />
+          <Stat label="Total registrations" value={event.registrationCount} />
           <Stat label="Seats remaining" value={event.seatsLeft} />
         </div>
         <ul className="flex flex-col gap-4">
@@ -73,7 +65,9 @@ export function EventStats() {
             </li>
           ))}
         </ul>
-        {event.registrations > 0 && <RegistrationsChart eventId={event.id} />}
+        {event.registrationCount > 0 && (
+          <RegistrationsChart eventId={event.id} />
+        )}
       </CardContent>
     </Card>
   );

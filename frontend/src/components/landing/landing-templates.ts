@@ -1,5 +1,7 @@
 import type { WithSlotProps } from "@puckeditor/core";
 import { format } from "date-fns";
+import { registerButton } from "@/components/landing/blocks/content/button";
+import { emptyColumnProps } from "@/components/landing/blocks/layout/column";
 import type { OrgEvent } from "@/types/event";
 import type {
   Align,
@@ -17,12 +19,11 @@ function block<Type extends keyof LandingBlocks>(
 }
 
 type Content = LandingPage["content"];
-type Style<Type extends "Column" | "Section"> = Partial<
-  Omit<LandingBlocks[Type], "content">
->;
-type CardStyle = Style<"Column">;
+type SectionStyle = Partial<Omit<LandingBlocks["Section"], "content">>;
+type ColumnStyle = Partial<Omit<LandingBlocks["Column"], "content">>;
 
-const section = (content: Content, style: Style<"Section"> = {}) =>
+// Full width, unlike a Section added by hand.
+const section = (content: Content, style: SectionStyle = {}) =>
   block("Section", {
     background: "",
     border: "",
@@ -35,17 +36,8 @@ const section = (content: Content, style: Style<"Section"> = {}) =>
 const grid = (columns: LandingBlocks["Grid"]["columns"], ...content: Content) =>
   block("Grid", { columns, gap: "sm", content });
 
-const column = (content: Content, style: CardStyle = {}) =>
-  block("Column", {
-    background: "",
-    border: "",
-    padding: "none",
-    span: "1",
-    rows: "1",
-    sticky: "no",
-    ...style,
-    content,
-  });
+const column = (content: Content, style: ColumnStyle = {}) =>
+  block("Column", { ...emptyColumnProps, ...style, content });
 
 const heading = (
   text: string,
@@ -65,15 +57,7 @@ const text = (
 const button = (
   label: string,
   { align = "left", width = "auto" }: Partial<LandingBlocks["Button"]> = {},
-) =>
-  block("Button", {
-    label,
-    link: "register",
-    url: "",
-    variant: "solid",
-    align,
-    width,
-  });
+) => block("Button", { ...registerButton, label, align, width });
 
 // Sample photos from Unsplash (free to use under the Unsplash license).
 const unsplash = (id: string) =>
@@ -125,20 +109,21 @@ const SESSIONS: [share: number, session: string][] = [
 ];
 const QUARTER_HOUR = 15 * 60 * 1000;
 
-const schedule = (event: OrgEvent, card: CardStyle) => {
+const schedule = (event: OrgEvent, card: ColumnStyle) => {
   const start = new Date(event.startsAt).getTime();
   const length = new Date(event.endsAt).getTime() - start;
   const at = (share: number) =>
     Math.round((start + share * length) / QUARTER_HOUR) * QUARTER_HOUR;
 
-  return column(
-    SESSIONS.flatMap(([share, session], index) => [
-      ...(index > 0 ? [separator()] : []),
-      heading(format(at(share), "h:mm a"), "label"),
-      text(session, { muted: "no" }),
-    ]),
-    card,
+  const sessions = SESSIONS.map(([share, session]) => [
+    heading(format(at(share), "h:mm a"), "label"),
+    text(session, { muted: "no" }),
+  ]);
+  // A line between sessions.
+  const content = sessions.flatMap((blocks, index) =>
+    index === 0 ? blocks : [separator(), ...blocks],
   );
+  return column(content, card);
 };
 
 const SPEAKERS = [
@@ -147,7 +132,7 @@ const SPEAKERS = [
   ["1438761681033-6461ffad8d80", "Priya Nair", "Engineer, Northwind"],
 ] as const;
 
-const speakers = (card: CardStyle) =>
+const speakers = (card: ColumnStyle) =>
   grid(
     "3",
     ...SPEAKERS.map(([photo, name, role]) =>
@@ -170,7 +155,7 @@ const speakers = (card: CardStyle) =>
 const SPONSORS = ["Northwind", "Stackwise", "Orbit Labs", "Bluefin"];
 
 const sponsors = (
-  card: CardStyle,
+  card: ColumnStyle,
   columns: LandingBlocks["Grid"]["columns"] = "4",
 ) =>
   grid(

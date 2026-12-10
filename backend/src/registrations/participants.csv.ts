@@ -29,6 +29,9 @@ function questionColumns(fields: FormField[], rows: CsvRegistration[]) {
   return columns;
 }
 
+// Makes Excel read the file as UTF-8.
+const BOM = '\uFEFF';
+
 type Answer = string | string[] | undefined;
 
 function answerText(answer: Answer) {
@@ -62,9 +65,8 @@ export function participantsCsv(
       ...[...columns.keys()].map((id) => answerText(answers[id])),
     ];
   });
-  // Makes Excel read it as UTF-8.
   return (
-    '﻿' +
+    BOM +
     [header, ...lines].map((line) => line.map(cell).join(',')).join('\r\n')
   );
 }

@@ -1,4 +1,5 @@
 import type { ValidationIssue } from '../common/validation-error.js';
+import { registrationClosesAt as closesAt } from './event-state.js';
 
 interface EventTimes {
   startsAt: Date;
@@ -17,7 +18,7 @@ export function registrationWindowIssues(
   event: EventTimes,
   { registrationOpensAt: opens, registrationClosesAt }: RegistrationDates,
 ): ValidationIssue[] {
-  const closes = registrationClosesAt ?? event.startsAt;
+  const closes = closesAt({ registrationClosesAt, startsAt: event.startsAt });
   const issues: ValidationIssue[] = [];
   if (opens && opens >= event.startsAt) {
     issues.push({

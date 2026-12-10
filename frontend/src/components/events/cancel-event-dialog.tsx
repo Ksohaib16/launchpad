@@ -15,7 +15,7 @@ function emailNotice(count: number) {
 }
 
 function cancelDescription(event: OrgEvent) {
-  return `${emailNotice(event.registrations)} The event stays in your list with its participants, but it can't be changed or published again.`;
+  return `${emailNotice(event.registrationCount)} The event stays in your list with its participants, but it can't be changed or published again.`;
 }
 
 export function CancelEventDialog({

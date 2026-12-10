@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "@/components/ui/toast";
+import { eventsKey } from "@/hooks/use-events";
 import * as pageService from "@/services/page.service";
 import type { PageDraft } from "@/types/landing";
 
@@ -19,7 +20,7 @@ function useRefresh() {
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: pagesKey }),
-      queryClient.invalidateQueries({ queryKey: ["events"] }),
+      queryClient.invalidateQueries({ queryKey: eventsKey }),
     ]);
 }
 

@@ -12,16 +12,9 @@ import {
   FieldTitle,
 } from "@/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { ticketTypeLabel } from "@/lib/tickets";
+import type { TicketCategory } from "@/types/event";
 import type { RegistrationInput } from "@/types/form";
-
-export interface TicketOption {
-  id: string;
-  name: string;
-  description: string;
-  // The ticket type's label, e.g. "Free".
-  type: string;
-  left: number;
-}
 
 // Ticket types as choice cards with the seats left. Sold-out ones can't be
 // picked.
@@ -30,7 +23,7 @@ export function TicketField({
   tickets,
 }: {
   control: Control<RegistrationInput>;
-  tickets: TicketOption[];
+  tickets: TicketCategory[];
 }) {
   return (
     <Controller
@@ -44,12 +37,12 @@ export function TicketField({
               <FieldLabel key={ticket.id} htmlFor={`ticket-${ticket.id}`}>
                 <Field
                   orientation="horizontal"
-                  data-disabled={ticket.left === 0}
+                  data-disabled={ticket.seatsLeft === 0}
                 >
                   <RadioGroupItem
                     value={ticket.id}
                     id={`ticket-${ticket.id}`}
-                    disabled={ticket.left === 0}
+                    disabled={ticket.seatsLeft === 0}
                   />
                   <FieldContent>
                     <FieldTitle>{ticket.name}</FieldTitle>
@@ -58,8 +51,10 @@ export function TicketField({
                     )}
                   </FieldContent>
                   <span className="text-sm whitespace-nowrap text-muted-foreground">
-                    {ticket.type} ·{" "}
-                    {ticket.left === 0 ? "Sold out" : `${ticket.left} left`}
+                    {ticketTypeLabel(ticket.type)} ·{" "}
+                    {ticket.seatsLeft === 0
+                      ? "Sold out"
+                      : `${ticket.seatsLeft} left`}
                   </span>
                 </Field>
               </FieldLabel>

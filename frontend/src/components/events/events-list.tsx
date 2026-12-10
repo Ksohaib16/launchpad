@@ -1,19 +1,10 @@
 "use client";
 
-import { isBefore } from "date-fns";
 import { CalendarPlusIcon } from "lucide-react";
-import { useState } from "react";
 import Link from "next/link";
+import { EmptyState } from "@/components/empty-state";
 import { EventRow } from "@/components/events/event-row";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEvents } from "@/hooks/use-events";
 import type { OrgEvent } from "@/types/event";
@@ -32,35 +23,29 @@ export function EventsList() {
   }
 
   if (events.length === 0) {
-    return (
-      <Empty className="border border-dashed">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <CalendarPlusIcon />
-          </EmptyMedia>
-          <EmptyTitle>No events yet</EmptyTitle>
-          <EmptyDescription>
-            Create your first event to start building its page and
-            collecting registrations.
-          </EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button nativeButton={false} render={<Link href="/events/new" />}>
-            New event
-          </Button>
-        </EmptyContent>
-      </Empty>
-    );
+    return <NoEvents />;
   }
 
   return <EventSections events={events} />;
 }
 
+export function NoEvents() {
+  return (
+    <EmptyState
+      icon={<CalendarPlusIcon />}
+      title="No events yet"
+      description="Create your first event to start building its page and collecting registrations."
+    >
+      <Button nativeButton={false} render={<Link href="/events/new" />}>
+        New event
+      </Button>
+    </EmptyState>
+  );
+}
+
 function EventSections({ events }: { events: OrgEvent[] }) {
-  const [now] = useState(Date.now);
-  const isPast = (event: OrgEvent) => isBefore(event.endsAt, now);
-  const upcoming = events.filter((event) => !isPast(event)).reverse();
-  const past = events.filter(isPast);
+  const upcoming = events.filter((event) => !event.ended).reverse();
+  const past = events.filter((event) => event.ended);
 
   return (
     <div className="flex flex-col gap-8">
@@ -70,19 +55,22 @@ function EventSections({ events }: { events: OrgEvent[] }) {
   );
 }
 
-function EventSection({
+// `total` is for lists that show only some of the events.
+export function EventSection({
   title,
   events,
+  total = events.length,
 }: {
   title: string;
   events: OrgEvent[];
+  total?: number;
 }) {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
         {title}
         <span className="rounded-full bg-muted px-2 text-xs tabular-nums">
-          {events.length}
+          {total}
         </span>
       </h2>
       {events.length > 0 ? (

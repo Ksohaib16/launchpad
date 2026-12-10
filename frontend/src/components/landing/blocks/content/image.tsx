@@ -1,6 +1,6 @@
 import type { ComponentConfig } from "@puckeditor/core";
 import { ImageIcon } from "lucide-react";
-import NextImage from "next/image";
+import { CoverImage } from "@/components/cover-image";
 import { eventOf } from "@/components/landing/blocks/shared";
 import { cn } from "@/lib/utils";
 import type { OrgEvent } from "@/types/event";
@@ -80,17 +80,7 @@ export const Image: ComponentConfig<ImageProps> = {
           SHAPES[shape],
         )}
       >
-        {src ? (
-          <NextImage
-            src={src}
-            alt=""
-            fill
-            unoptimized
-            className="object-cover"
-          />
-        ) : (
-          <ImageIcon className="size-6" />
-        )}
+        {src ? <CoverImage src={src} /> : <ImageIcon className="size-6" />}
       </div>
     );
   },

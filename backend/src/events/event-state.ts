@@ -7,6 +7,13 @@ export type EventWithTickets = Event & { tickets: TicketCategory[] };
 
 export type ClosedReason = 'cancelled' | 'closed' | 'not_open_yet' | 'sold_out';
 
+export const CLOSED_MESSAGES: Record<ClosedReason, string> = {
+  cancelled: 'This event was cancelled.',
+  closed: 'Registration is closed.',
+  not_open_yet: "Registration isn't open yet.",
+  sold_out: 'This event is sold out.',
+};
+
 const LOCKED: Record<EventStatus, string | null> = {
   DRAFT: null,
   PUBLISHED: 'Unpublish the event to edit it',
@@ -17,6 +24,16 @@ export const lockedReason = (status: EventStatus) => LOCKED[status];
 
 // Cancelled pages stay up to show it's cancelled.
 export const PUBLIC_STATUSES = [EventStatus.PUBLISHED, EventStatus.CANCELLED];
+
+export const hasEnded = (event: Event) => event.endsAt <= new Date();
+
+export const publicPath = (organization: string, event: string) =>
+  `/event/${organization}/${event}`;
+
+// No closing time = closes when the event starts.
+export const registrationClosesAt = (
+  event: Pick<Event, 'registrationClosesAt' | 'startsAt'>,
+) => event.registrationClosesAt ?? event.startsAt;
 
 // One seat taken = one registration.
 export const registrationCount = (event: EventWithTickets) =>
@@ -45,20 +62,24 @@ export function eventSeatsLeft(event: EventWithTickets) {
   return Math.min(left, capacityLeft(event) ?? left);
 }
 
-// No closing time = closes when the event starts.
-export function closedReason(
-  event: EventWithTickets,
-  now = new Date(),
-): ClosedReason | null {
+function isClosed(event: Event, now: Date) {
+  return event.registrationClosed || now >= registrationClosesAt(event);
+}
+
+function isNotOpenYet(event: EventWithTickets, now: Date) {
   const opens = event.registrationOpensAt;
-  const closes = event.registrationClosesAt ?? event.startsAt;
+  return event.tickets.length === 0 || (opens !== null && now < opens);
+}
+
+export function closedReason(event: EventWithTickets): ClosedReason | null {
+  const now = new Date();
   if (event.status === EventStatus.CANCELLED) {
     return 'cancelled';
   }
-  if (event.registrationClosed || now >= closes) {
+  if (isClosed(event, now)) {
     return 'closed';
   }
-  if (event.tickets.length === 0 || (opens && now < opens)) {
+  if (isNotOpenYet(event, now)) {
     return 'not_open_yet';
   }
   return eventSeatsLeft(event) === 0 ? 'sold_out' : null;

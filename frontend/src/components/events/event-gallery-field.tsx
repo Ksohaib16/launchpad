@@ -1,8 +1,8 @@
 "use client";
 
 import { ImagePlusIcon, XIcon } from "lucide-react";
-import Image from "next/image";
 import { useController, type Control } from "react-hook-form";
+import { CoverImage } from "@/components/cover-image";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -98,7 +98,7 @@ function NewPhotoTile({ file, onRemove }: { file: File; onRemove: () => void }) 
 function PhotoTile({ url, onRemove }: { url: string; onRemove: () => void }) {
   return (
     <div className="relative aspect-square overflow-hidden rounded-lg border">
-      <Image src={url} alt="" fill unoptimized className="object-cover" />
+      <CoverImage src={url} />
       <Button
         variant="secondary"
         size="icon-xs"

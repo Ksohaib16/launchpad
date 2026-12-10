@@ -1,13 +1,13 @@
 "use client";
 
 import { ImageIcon, Trash2Icon } from "lucide-react";
-import Image from "next/image";
 import {
   Controller,
   type Control,
   type FieldValues,
   type Path,
 } from "react-hook-form";
+import { CoverImage } from "@/components/cover-image";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -84,7 +84,7 @@ function ImagePreview({ file }: { file?: File }) {
   if (!url) {
     return <ImageIcon className="size-5" />;
   }
-  return <Image src={url} alt="" fill unoptimized className="object-cover" />;
+  return <CoverImage src={url} />;
 }
 
 export function ImageFileInput({
