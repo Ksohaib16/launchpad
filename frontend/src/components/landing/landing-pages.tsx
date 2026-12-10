@@ -115,7 +115,7 @@ function PageActions({
         <Button
           variant="outline"
           size="sm"
-          disabled={event.status === "PUBLISHED" || makeCurrent.isPending}
+          disabled={event.lockedReason !== null || makeCurrent.isPending}
           onClick={() => makeCurrent.mutate(page.id)}
         >
           Make current

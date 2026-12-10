@@ -3,6 +3,10 @@ import {
   validationError,
   type ValidationIssue,
 } from '../common/validation-error.js';
+import {
+  registrationCount,
+  type EventWithTickets,
+} from '../events/event-state.js';
 import type { TicketCategory } from '../generated/prisma/client.js';
 import { EventsService, withTickets } from '../events/events.service.js';
 import { registrationWindowIssues } from '../events/registration-window.js';
@@ -22,7 +26,7 @@ export class TicketsService {
     const event = await this.events.findDraft(userId, eventId);
     const issues = [
       ...registrationWindowIssues(event, dto),
-      ...this.seatIssues(event.tickets, dto),
+      ...this.seatIssues(event, dto),
     ];
     if (issues.length > 0) {
       throw validationError(issues);
@@ -48,8 +52,10 @@ export class TicketsService {
   }
 
   // Seats people already took can't be given away.
-  private seatIssues(saved: TicketCategory[], dto: TicketsDto) {
-    const taken = new Map(saved.map((ticket) => [ticket.id, ticket.taken]));
+  private seatIssues(event: EventWithTickets, dto: TicketsDto) {
+    const taken = new Map(
+      event.tickets.map((ticket) => [ticket.id, ticket.taken]),
+    );
     const issues: ValidationIssue[] = dto.tickets.flatMap(
       ({ id, seats }, i) => {
         if (id && !taken.has(id)) {
@@ -64,9 +70,9 @@ export class TicketsService {
       },
     );
 
-    const totalTaken = saved.reduce((total, ticket) => total + ticket.taken, 0);
-    if (dto.capacity !== null && dto.capacity < totalTaken) {
-      issues.push({ path: 'capacity', message: `${totalTaken} are taken` });
+    const registrations = registrationCount(event);
+    if (dto.capacity !== null && dto.capacity < registrations) {
+      issues.push({ path: 'capacity', message: `${registrations} are taken` });
     }
     return issues;
   }

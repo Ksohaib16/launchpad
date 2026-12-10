@@ -3,14 +3,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "@/components/ui/toast";
-import { EVENT_LOCKED, toEventPayload } from "@/lib/events";
+import { toEventPayload } from "@/lib/events";
 import type { TicketsPayload } from "@/lib/tickets";
 import type { EventInput } from "@/schemas/event.schema";
 import * as eventService from "@/services/event.service";
 import type { EventStatus } from "@/types/event";
 import type { FormField } from "@/types/form";
 
-const eventsKey = ["events"];
+export const eventsKey = ["events"];
 
 export function useEvents() {
   return useQuery({ queryKey: eventsKey, queryFn: eventService.listEvents });
@@ -36,8 +36,8 @@ export function useDraftEvent() {
   if (!event || !isFetchedAfterMount) {
     return null;
   }
-  if (event.status === "PUBLISHED") {
-    throw new Error(EVENT_LOCKED);
+  if (event.lockedReason) {
+    throw new Error(event.lockedReason);
   }
   return event;
 }
@@ -141,11 +141,35 @@ export function useRegistrationClosed(id: string) {
   });
 }
 
+export function useCancelEvent(id: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => eventService.cancelEvent(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: eventsKey });
+      toast.add({
+        type: "success",
+        title: "Event cancelled",
+        description: "Everyone registered has been emailed.",
+      });
+    },
+    onError: (error) =>
+      toast.add({
+        type: "error",
+        title: "Couldn't cancel the event",
+        description: error.message,
+      }),
+  });
+}
+
 export function useDeleteEvent() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: eventService.deleteEvent,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: eventsKey }),
+    // Not the deleted event itself, it would 404.
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: eventsKey, exact: true }),
   });
 }

@@ -11,26 +11,23 @@ import {
 } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
-import { useMe } from "@/hooks/use-auth";
 import { useCurrentEvent, useRegistrationClosed } from "@/hooks/use-events";
-import { eventPath } from "@/lib/public-events";
 import type { OrgEvent } from "@/types/event";
 
 // The public link of a published event, and the switch that stops or
 // restarts registrations without taking the page down.
 export function PublicLinkCard() {
   const { data: event } = useCurrentEvent();
-  const { data: me } = useMe();
-  if (event?.status !== "PUBLISHED" || !me) {
+  if (event?.status !== "PUBLISHED") {
     return null;
   }
-  return <LiveEvent event={event} path={eventPath(me.slug, event.slug)} />;
+  return <LiveEvent event={event} />;
 }
 
-function LiveEvent({ event, path }: { event: OrgEvent; path: string }) {
+function LiveEvent({ event }: { event: OrgEvent }) {
   const setClosed = useRegistrationClosed(event.id);
   // Only rendered in the browser, once the event has loaded.
-  const url = `${window.location.origin}${path}`;
+  const url = `${window.location.origin}${event.publicPath}`;
 
   const copy = async () => {
     await navigator.clipboard.writeText(url);
@@ -58,7 +55,9 @@ function LiveEvent({ event, path }: { event: OrgEvent; path: string }) {
         <Button
           variant="outline"
           nativeButton={false}
-          render={<a href={path} target="_blank" rel="noreferrer" />}
+          render={
+            <a href={event.publicPath} target="_blank" rel="noreferrer" />
+          }
         >
           <ExternalLinkIcon data-icon="inline-start" />
           Open

@@ -11,7 +11,7 @@ import { EventSummary } from "@/components/landing/blocks/event-info";
 import { LandingShell } from "@/components/landing/landing-shell";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
-import { registrationClosedReason, ticketOptions } from "@/lib/tickets";
+import { closedMessage, ticketOptions } from "@/lib/tickets";
 import type { OrgEvent } from "@/types/event";
 import type { Registration } from "@/types/form";
 import type { LandingRoot } from "@/types/landing";
@@ -34,7 +34,7 @@ export function RegisterPage({
   registered?: Registration | null;
   onSubmit: SubmitRegistration;
 }) {
-  const closedReason = registrationClosedReason(event);
+  const closedReason = closedMessage(event);
 
   return (
     <LandingShell root={theme}>

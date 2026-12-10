@@ -33,10 +33,17 @@ function formSummary(questions: number) {
   return `${fixed}, plus ${questions} of your own ${questions === 1 ? "question" : "questions"}.`;
 }
 
+const SETUP_STATUS: Record<OrgEvent["status"], string> = {
+  DRAFT: "Finish these steps, then publish.",
+  PUBLISHED:
+    "Published. Unpublish to change details, the form, tickets or the live page.",
+  CANCELLED: "Cancelled. The event can't be changed any more.",
+};
+
 // A step is done when it is ready for publishing, the same rule the Publish
 // button uses.
 function setupSteps(event: OrgEvent): SetupStep[] {
-  const locked = event.status === "PUBLISHED";
+  const locked = event.lockedReason !== null;
 
   return [
     {
@@ -86,11 +93,7 @@ export function EventSetup() {
     <Card>
       <CardHeader className="border-b">
         <CardTitle>Set up your event</CardTitle>
-        <CardDescription>
-          {event.status === "PUBLISHED"
-            ? "Published. Unpublish to change details, the form, tickets or the live page."
-            : "Finish these steps, then publish."}
-        </CardDescription>
+        <CardDescription>{SETUP_STATUS[event.status]}</CardDescription>
       </CardHeader>
       <CardContent className="p-0">
         <ol className="divide-y">

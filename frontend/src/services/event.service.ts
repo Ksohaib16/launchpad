@@ -46,6 +46,11 @@ export async function setRegistrationClosed(id: string, closed: boolean) {
   return data;
 }
 
+export async function cancelEvent(id: string) {
+  const { data } = await api.post<OrgEvent>(`/events/${id}/cancel`);
+  return data;
+}
+
 export async function deleteEvent(id: string) {
   await api.delete(`/events/${id}`);
 }

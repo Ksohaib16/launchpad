@@ -52,8 +52,8 @@ const ticketsFields = z
     ({ registrationOpensAt: opens, registrationClosesAt: closes }) =>
       !opens || !closes || opens < closes,
     {
-      path: ["registrationClosesAt"],
-      message: "Registration must close after it opens",
+      path: ["registrationOpensAt"],
+      message: "Registration must open before it closes",
     },
   );
 

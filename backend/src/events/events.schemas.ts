@@ -38,7 +38,10 @@ export type EventDto = z.infer<typeof eventSchema>;
 export const registrationSchema = z.object({ closed: z.boolean() });
 export type RegistrationDto = z.infer<typeof registrationSchema>;
 
-export const eventStatusSchema = z.object({ status: z.enum(EventStatus) });
+// Cancel has its own route because it sends emails.
+export const eventStatusSchema = z.object({
+  status: z.enum([EventStatus.DRAFT, EventStatus.PUBLISHED]),
+});
 export type EventStatusDto = z.infer<typeof eventStatusSchema>;
 
 export const FIELD_TYPES = [

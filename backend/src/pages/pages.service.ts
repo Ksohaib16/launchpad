@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { EventStatus } from '../generated/prisma/enums.js';
+import { lockedReason } from '../events/event-state.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreatePageDto, PageDto } from './pages.schemas.js';
 
@@ -50,10 +50,9 @@ export class PagesService {
 
   async makeCurrent(userId: string, id: string) {
     const page = await this.findOwned(userId, id);
-    if (page.event.status === EventStatus.PUBLISHED) {
-      throw new ConflictException(
-        'Unpublish the event to change its current page',
-      );
+    const locked = lockedReason(page.event.status);
+    if (locked) {
+      throw new ConflictException(locked);
     }
     await this.prisma.event.update({
       where: { id: page.eventId },
@@ -72,14 +71,12 @@ export class PagesService {
     return page;
   }
 
-  // The current page of a published event is live, so it is locked.
+  // A live page can't be edited.
   private async findEditable(userId: string, id: string) {
     const page = await this.findOwned(userId, id);
-    const { status, currentPageId } = page.event;
-    if (status === EventStatus.PUBLISHED && currentPageId === id) {
-      throw new ConflictException(
-        'This page is live. Unpublish the event to edit it',
-      );
+    const locked = lockedReason(page.event.status);
+    if (locked && page.event.currentPageId === id) {
+      throw new ConflictException(locked);
     }
     return page;
   }

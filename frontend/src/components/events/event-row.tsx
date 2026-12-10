@@ -6,7 +6,6 @@ import {
   MapPinIcon,
   PaintbrushIcon,
   PencilIcon,
-  Trash2Icon,
   VideoIcon,
 } from "lucide-react";
 import { format, isThisYear } from "date-fns";
@@ -14,6 +13,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { DeleteEventDialog } from "@/components/events/delete-event-dialog";
+import { DeleteEventItem } from "@/components/events/delete-event-item";
 import { StatusPill } from "@/components/events/status-pill";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -86,13 +86,10 @@ export function EventRow({ event }: { event: OrgEvent }) {
             <PaintbrushIcon />
             Landing page
           </DropdownMenuItem>
-          <DropdownMenuItem
-            variant="destructive"
+          <DeleteEventItem
+            event={event}
             onClick={() => setConfirmingDelete(true)}
-          >
-            <Trash2Icon />
-            Delete
-          </DropdownMenuItem>
+          />
         </DropdownMenuContent>
       </DropdownMenu>
       <DeleteEventDialog

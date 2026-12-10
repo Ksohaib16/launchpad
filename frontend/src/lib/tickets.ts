@@ -1,7 +1,7 @@
 import { format } from "date-fns";
 import type { TicketOption } from "@/components/registration/ticket-field";
 import type { TicketsInput } from "@/schemas/ticket.schema";
-import type { OrgEvent, TicketCategory, TicketType } from "@/types/event";
+import type { ClosedReason, OrgEvent, TicketType } from "@/types/event";
 
 // How people get a ticket. Only free for now; adding { value: "PAID", ... }
 // here (and a price) is all the dropdown and labels need.
@@ -51,43 +51,27 @@ export function toTicketsPayload(input: TicketsInput) {
 }
 export type TicketsPayload = ReturnType<typeof toTicketsPayload>;
 
-// Seats a ticket type has left, also limited by the event's capacity.
-export function seatsLeft(event: OrgEvent, ticket: TicketCategory) {
-  const left = ticket.seats - ticket.taken;
-  if (event.capacity === null) {
-    return left;
-  }
-  const taken = event.tickets.reduce((sum, { taken }) => sum + taken, 0);
-  return Math.max(0, Math.min(left, event.capacity - taken));
-}
-
 export function ticketOptions(event: OrgEvent): TicketOption[] {
   return event.tickets.map((ticket) => ({
     id: ticket.id,
     name: ticket.name,
     description: ticket.description,
     type: ticketTypeLabel(ticket.type),
-    left: seatsLeft(event, ticket),
+    left: ticket.seatsLeft,
   }));
 }
 
-// Why someone can't register right now, or null when they can.
-export function registrationClosedReason(event: OrgEvent, now = new Date()) {
-  const opens = event.registrationOpensAt;
-  if (event.tickets.length === 0) {
-    return "Registration isn't open yet.";
+const CLOSED_MESSAGES: Record<ClosedReason, string> = {
+  cancelled: "This event was cancelled.",
+  closed: "Registration is closed.",
+  not_open_yet: "Registration isn't open yet.",
+  sold_out: "This event is sold out.",
+};
+
+// Opening date in the visitor's time zone.
+export function closedMessage({ closedReason, registrationOpensAt }: OrgEvent) {
+  if (closedReason === "not_open_yet" && registrationOpensAt) {
+    return `Registration opens on ${format(registrationOpensAt, "EEEE, d MMMM 'at' h:mm a")}.`;
   }
-  if (event.registrationClosed) {
-    return "Registration is closed.";
-  }
-  if (opens && now < new Date(opens)) {
-    return `Registration opens on ${format(opens, "EEEE, d MMMM 'at' h:mm a")}.`;
-  }
-  if (now >= new Date(event.registrationClosesAt ?? event.startsAt)) {
-    return "Registration is closed.";
-  }
-  if (event.tickets.every((ticket) => seatsLeft(event, ticket) === 0)) {
-    return "This event is sold out.";
-  }
-  return null;
+  return closedReason && CLOSED_MESSAGES[closedReason];
 }

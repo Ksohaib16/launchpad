@@ -88,6 +88,15 @@ export class EventsController {
     return this.eventsService.setRegistrationClosed(userId, id, body.closed);
   }
 
+  @Post(':id/cancel')
+  @HttpCode(200)
+  cancel(
+    @CurrentUser('id') userId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.eventsService.cancel(userId, id);
+  }
+
   @Delete(':id')
   @HttpCode(204)
   remove(

@@ -1,9 +1,5 @@
 import type { PublicEvent } from "@/types/event";
 
-// The public link of an event: /event/<organization>/<event>.
-export const eventPath = (organization: string, slug: string) =>
-  `/event/${organization}/${slug}`;
-
 export const publicEventApiPath = (organization: string, slug: string) =>
   `/public/events/${encodeURIComponent(organization)}/${encodeURIComponent(slug)}`;
 

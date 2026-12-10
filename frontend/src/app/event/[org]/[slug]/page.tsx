@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import { notFound } from "next/navigation";
 import { EventSite } from "@/components/landing/event-site";
-import { eventPath, getPublicEvent } from "@/lib/public-events";
+import { getPublicEvent } from "@/lib/public-events";
 
 export async function generateMetadata({
   params,
@@ -32,7 +32,7 @@ export default async function PublicEventPage({
     <EventSite
       event={event}
       content={event.page}
-      registerHref={`${eventPath(org, slug)}/register`}
+      registerHref={`${event.publicPath}/register`}
     />
   );
 }

@@ -75,6 +75,8 @@ enum EventMode {
 enum EventStatus {
   DRAFT
   PUBLISHED
+  // Final. Event and participants stay, nothing can change.
+  CANCELLED
 }
 
 model Event {

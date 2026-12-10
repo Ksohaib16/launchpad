@@ -2,31 +2,48 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { StorageDisk } from '@nestjs/storage';
 import { uniqueSlug } from '../common/slug.js';
 import { validationError } from '../common/validation-error.js';
-import type { Event, TicketCategory } from '../generated/prisma/client.js';
+import type { Event } from '../generated/prisma/client.js';
 import { EventStatus } from '../generated/prisma/enums.js';
+import { EmailService } from '../mail/email.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import {
+  closedReason,
+  deleteBlocker,
+  eventSeatsLeft,
+  PUBLIC_STATUSES,
+  type EventWithTickets,
+  lockedReason,
+  publishBlocker,
+  registrationCount,
+  ticketSeatsLeft,
+} from './event-state.js';
 import type { EventImage, EventResponse } from './event.types.js';
 import type { EventDto, EventFormDto } from './events.schemas.js';
 import { registrationWindowIssues } from './registration-window.js';
 
 const MAX_GALLERY_IMAGES = 5;
 
-// Every event is returned with its ticket types, in order.
+// Tickets in order, plus the org slug for the public link.
 export const withTickets = {
   tickets: { orderBy: { position: 'asc' } },
+  user: { select: { slug: true } },
 } as const;
-type EventWithTickets = Event & { tickets: TicketCategory[] };
+type EventWithOrg = EventWithTickets & { user: { slug: string } };
 
 @Injectable()
 export class EventsService {
+  private readonly logger = new Logger(EventsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly disk: StorageDisk,
+    private readonly email: EmailService,
   ) {}
 
   async create(userId: string, data: EventDto) {
@@ -93,12 +110,10 @@ export class EventsService {
   }
 
   async updateStatus(userId: string, id: string, status: EventStatus) {
-    const existing = await this.findOwned(userId, id);
-    if (status === EventStatus.PUBLISHED && !existing.currentPageId) {
-      throw new BadRequestException('Save a landing page before publishing');
-    }
-    if (status === EventStatus.PUBLISHED && existing.tickets.length === 0) {
-      throw new BadRequestException('Add a ticket type before publishing');
+    const existing = await this.findActive(userId, id);
+    const blocker = publishBlocker(existing);
+    if (status === EventStatus.PUBLISHED && blocker) {
+      throw new BadRequestException(blocker);
     }
     const event = await this.prisma.event.update({
       where: { id },
@@ -110,12 +125,24 @@ export class EventsService {
 
   // Registrations can be stopped and started again while the event is live.
   async setRegistrationClosed(userId: string, id: string, closed: boolean) {
-    await this.findOwned(userId, id);
+    await this.findActive(userId, id);
     const event = await this.prisma.event.update({
       where: { id },
       data: { registrationClosed: closed },
       include: withTickets,
     });
+    return this.toResponse(event);
+  }
+
+  // Final. Emails everyone registered.
+  async cancel(userId: string, id: string) {
+    await this.findActive(userId, id);
+    const event = await this.prisma.event.update({
+      where: { id },
+      data: { status: EventStatus.CANCELLED },
+      include: withTickets,
+    });
+    await this.emailCancellation(event);
     return this.toResponse(event);
   }
 
@@ -125,7 +152,7 @@ export class EventsService {
     const event = await this.prisma.event.findFirst({
       where: {
         slug,
-        status: EventStatus.PUBLISHED,
+        status: { in: PUBLIC_STATUSES },
         user: { slug: organization },
       },
       include: { ...withTickets, currentPage: true },
@@ -133,12 +160,17 @@ export class EventsService {
     if (!event?.currentPage) {
       throw new NotFoundException('Event not found');
     }
-    const { userId: _, ...details } = this.toResponse(event);
-    return { ...details, page: event.currentPage.content };
+    const { currentPage, ...rest } = event;
+    const { userId: _, ...details } = this.toResponse(rest);
+    return { ...details, page: currentPage.content };
   }
 
   async remove(userId: string, id: string) {
     const event = await this.findOwned(userId, id);
+    const blocker = deleteBlocker(event);
+    if (blocker) {
+      throw new ConflictException(blocker);
+    }
     await this.prisma.event.delete({ where: { id } });
     await this.deleteFiles(
       event.bannerKey,
@@ -222,13 +254,50 @@ export class EventsService {
     return event;
   }
 
-  // A published event is locked: it must be unpublished before any edit.
+  // Only drafts can be edited.
   async findDraft(userId: string, id: string) {
     const event = await this.findOwned(userId, id);
-    if (event.status === EventStatus.PUBLISHED) {
-      throw new ConflictException('Unpublish the event to edit it');
+    const locked = lockedReason(event.status);
+    if (locked) {
+      throw new ConflictException(locked);
     }
     return event;
+  }
+
+  private async findActive(userId: string, id: string) {
+    const event = await this.findOwned(userId, id);
+    if (event.status === EventStatus.CANCELLED) {
+      throw new ConflictException(lockedReason(EventStatus.CANCELLED));
+    }
+    return event;
+  }
+
+  // A failed email is only logged.
+  private async emailCancellation(event: Event) {
+    const registrations = await this.prisma.registration.findMany({
+      where: { eventId: event.id },
+      select: { name: true, email: true, code: true },
+    });
+    const results = await Promise.allSettled(
+      registrations.map((registration) =>
+        this.email.sendEventCancelled(registration.email, {
+          name: registration.name,
+          code: registration.code,
+          eventName: event.name,
+          startsAt: event.startsAt,
+          organizerName: event.organizerName,
+          contactEmail: event.contactEmail,
+        }),
+      ),
+    );
+    results.forEach((result, index) => {
+      if (result.status === 'rejected') {
+        this.logger.error(
+          `Cancellation email for ${registrations[index].code} failed`,
+          result.reason,
+        );
+      }
+    });
   }
 
   private async deleteFiles(...keys: (string | null)[]) {
@@ -239,17 +308,25 @@ export class EventsService {
     }
   }
 
-  toResponse({
-    bannerKey,
-    logoKey,
-    galleryKeys,
-    ...event
-  }: EventWithTickets): EventResponse {
+  // Adds image links and the event-state.ts results for the page.
+  toResponse(event: EventWithOrg): EventResponse {
+    const { bannerKey, logoKey, galleryKeys, user, ...details } = event;
     return {
-      ...event,
+      ...details,
+      tickets: event.tickets.map((ticket) => ({
+        ...ticket,
+        seatsLeft: ticketSeatsLeft(event, ticket),
+      })),
       bannerUrl: bannerKey ? this.disk.url(bannerKey) : null,
       logoUrl: logoKey ? this.disk.url(logoKey) : null,
       gallery: galleryKeys.map((key) => ({ key, url: this.disk.url(key) })),
+      publicPath: `/event/${user.slug}/${event.slug}`,
+      registrations: registrationCount(event),
+      seatsLeft: eventSeatsLeft(event),
+      closedReason: closedReason(event),
+      publishBlocker: publishBlocker(event),
+      deleteBlocker: deleteBlocker(event),
+      lockedReason: lockedReason(event.status),
     };
   }
 }

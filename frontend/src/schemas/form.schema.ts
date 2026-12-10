@@ -49,11 +49,8 @@ function numberRule({ min, max }: FormField) {
     .refine((value) => max === null || Number(value) <= max, `Maximum ${max}`);
 }
 
-function choiceRule({ options }: FormField) {
-  return z
-    .string()
-    .refine((value) => options.includes(value), "Pick an option");
-}
+const choiceRule = ({ options }: FormField) =>
+  z.enum(options, "Pick an option");
 
 const RULES: Record<
   Exclude<FieldType, "checkboxes">,
@@ -71,7 +68,7 @@ const RULES: Record<
 
 function answerSchema(field: FormField) {
   if (field.type === "checkboxes") {
-    const picked = z.array(z.string());
+    const picked = z.array(z.enum(field.options, "Pick an option"));
     return field.required ? picked.min(1, "Pick at least one") : picked;
   }
   const rule = RULES[field.type](field);

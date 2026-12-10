@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { EyeIcon } from "lucide-react";
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
+import { EventActions } from "@/components/events/event-actions";
 import { PublishButton } from "@/components/events/publish-button";
 import { StatusPill } from "@/components/events/status-pill";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,7 @@ export function EventHeader() {
           </Button>
         )}
         <PublishButton event={event} />
+        <EventActions event={event} />
       </div>
     </div>
   );
