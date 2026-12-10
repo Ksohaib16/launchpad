@@ -80,9 +80,11 @@ export function EventSection({
           ))}
         </ul>
       ) : (
-        <p className="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-          No upcoming events. Create one to get started.
-        </p>
+        <EmptyState
+          icon={<CalendarPlusIcon />}
+          title="No upcoming events"
+          description="Create one to get started."
+        />
       )}
     </section>
   );

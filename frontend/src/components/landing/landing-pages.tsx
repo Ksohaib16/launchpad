@@ -1,9 +1,10 @@
 "use client";
 
 import { formatDistanceToNow } from "date-fns";
-import { LockIcon, PlusIcon } from "lucide-react";
+import { LayoutTemplateIcon, LockIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
+import { EmptyState } from "@/components/empty-state";
 import { DeletePageButton } from "@/components/landing/delete-page-button";
 import { PagePreview } from "@/components/landing/page-preview";
 import { Badge } from "@/components/ui/badge";
@@ -45,9 +46,11 @@ export function LandingPages() {
         </Button>
       </div>
       {eventPages.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-          No pages yet. Create one to get started.
-        </p>
+        <EmptyState
+          icon={<LayoutTemplateIcon />}
+          title="No pages yet"
+          description="Create one to get started."
+        />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {eventPages.map((page) => (

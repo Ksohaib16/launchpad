@@ -1,5 +1,7 @@
 import { formatDistanceToNow } from "date-fns";
+import { UsersIcon } from "lucide-react";
 import Link from "next/link";
+import { EmptyState } from "@/components/empty-state";
 import {
   Card,
   CardContent,
@@ -22,9 +24,13 @@ export function RecentRegistrations({
       </CardHeader>
       <CardContent className="p-0">
         {registrations.length === 0 ? (
-          <p className="px-(--card-spacing) py-6 text-center text-sm text-muted-foreground">
-            No registrations yet.
-          </p>
+          <div className="p-(--card-spacing)">
+            <EmptyState
+              icon={<UsersIcon />}
+              title="No registrations yet"
+              description="People who register show up here."
+            />
+          </div>
         ) : (
           <ul className="divide-y">
             {registrations.map((registration) => (
