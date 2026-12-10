@@ -3,7 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "@/components/ui/toast";
-import { toEventPayload } from "@/lib/events";
+import { EVENT_LOCKED, toEventPayload } from "@/lib/events";
+import type { TicketsPayload } from "@/lib/tickets";
 import type { EventInput } from "@/schemas/event.schema";
 import * as eventService from "@/services/event.service";
 import type { EventStatus } from "@/types/event";
@@ -26,6 +27,19 @@ export function useEvent(id: string) {
 export function useCurrentEvent() {
   const { id } = useParams<{ id: string }>();
   return useEvent(id);
+}
+
+// The event in the URL, for pages that edit it. Null while it loads; a
+// published event is locked, so the error page explains that instead.
+export function useDraftEvent() {
+  const { data: event, isFetchedAfterMount } = useCurrentEvent();
+  if (!event || !isFetchedAfterMount) {
+    return null;
+  }
+  if (event.status === "PUBLISHED") {
+    throw new Error(EVENT_LOCKED);
+  }
+  return event;
 }
 
 export function useSaveEvent(id?: string) {
@@ -67,6 +81,19 @@ export function useSaveEventForm(id: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: eventsKey });
       toast.add({ type: "success", title: "Form saved" });
+    },
+  });
+}
+
+export function useSaveTickets(id: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: TicketsPayload) =>
+      eventService.updateEventTickets(id, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: eventsKey });
+      toast.add({ type: "success", title: "Tickets saved" });
     },
   });
 }

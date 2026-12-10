@@ -4,6 +4,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, type Control } from "react-hook-form";
 import { CheckboxesField, RadioField } from "@/components/choice-field";
 import { SelectField } from "@/components/select-field";
+import {
+  TicketField,
+  type TicketOption,
+} from "@/components/registration/ticket-field";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,14 +21,21 @@ import { registrationSchema } from "@/schemas/form.schema";
 import type { FormField, RegistrationInput } from "@/types/form";
 
 interface RegistrationFormProps {
+  tickets: TicketOption[];
   fields: FormField[];
   onSubmit: (input: RegistrationInput) => void;
 }
 
-export function RegistrationForm({ fields, onSubmit }: RegistrationFormProps) {
+export function RegistrationForm({
+  tickets,
+  fields,
+  onSubmit,
+}: RegistrationFormProps) {
   const form = useForm<RegistrationInput>({
-    resolver: zodResolver(registrationSchema(fields)),
+    resolver: zodResolver(registrationSchema(fields, tickets.length > 0)),
     defaultValues: {
+      // With one ticket type there is nothing to pick.
+      ticketId: tickets.length === 1 ? tickets[0].id : "",
       name: "",
       email: "",
       phone: "",
@@ -43,6 +54,13 @@ export function RegistrationForm({ fields, onSubmit }: RegistrationFormProps) {
       className="flex flex-col gap-8"
       noValidate
     >
+      {tickets.length > 1 && (
+        <>
+          <TicketField control={form.control} tickets={tickets} />
+          <FieldSeparator />
+        </>
+      )}
+
       <FieldSet>
         <FieldLegend>Your details</FieldLegend>
         <FieldDescription>

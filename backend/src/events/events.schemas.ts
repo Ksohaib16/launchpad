@@ -1,13 +1,10 @@
 import { z } from 'zod';
+import { dateTime } from '../common/schemas.js';
 import {
   EventCategory,
   EventMode,
   EventStatus,
 } from '../generated/prisma/enums.js';
-
-const dateTime = z.iso
-  .datetime({ offset: true })
-  .transform((value) => new Date(value));
 
 const meetingLink = z.url({ protocol: /^https?$/ });
 

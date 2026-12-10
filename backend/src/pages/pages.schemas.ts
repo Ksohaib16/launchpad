@@ -37,7 +37,7 @@ const blockSchema: z.ZodType<Block> = z.lazy(() =>
     props: z
       .record(
         z.string().max(50),
-        z.union([z.string().trim().max(5000), z.array(blockSchema).max(30)]),
+        z.union([z.string().trim().max(5000), z.array(blockSchema).max(50)]),
       )
       .refine((props) => typeof props.id === 'string', 'Missing block id')
       .refine(

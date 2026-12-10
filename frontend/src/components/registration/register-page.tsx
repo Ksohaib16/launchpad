@@ -1,9 +1,12 @@
 "use client";
 
+import { InfoIcon } from "lucide-react";
 import { RegistrationForm } from "@/components/registration/registration-form";
 import { EventSummary } from "@/components/landing/blocks/event-info";
 import { LandingShell } from "@/components/landing/landing-shell";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
+import { registrationClosedReason, ticketOptions } from "@/lib/tickets";
 import type { OrgEvent } from "@/types/event";
 import type { RegistrationInput } from "@/types/form";
 import type { LandingRoot } from "@/types/landing";
@@ -11,12 +14,17 @@ import type { LandingRoot } from "@/types/landing";
 export function RegisterPage({
   event,
   theme,
+  preview = false,
   onSubmit,
 }: {
   event: OrgEvent;
   theme: LandingRoot;
+  // The organizer's preview shows the form even when registration is closed.
+  preview?: boolean;
   onSubmit: (input: RegistrationInput) => void;
 }) {
+  const closedReason = registrationClosedReason(event);
+
   return (
     <LandingShell root={theme}>
       <div className="mx-auto flex min-h-full max-w-xl flex-col gap-8 px-6 py-16">
@@ -28,8 +36,20 @@ export function RegisterPage({
           <EventSummary event={event} />
         </div>
         <Card className="light rounded-3xl shadow-2xl shadow-black/10 [--card-spacing:--spacing(6)] sm:[--card-spacing:--spacing(8)]">
-          <CardContent>
-            <RegistrationForm fields={event.formFields} onSubmit={onSubmit} />
+          <CardContent className="flex flex-col gap-6">
+            {closedReason && (
+              <Alert>
+                <InfoIcon />
+                <AlertTitle>{closedReason}</AlertTitle>
+              </Alert>
+            )}
+            {(preview || !closedReason) && (
+              <RegistrationForm
+                tickets={ticketOptions(event)}
+                fields={event.formFields}
+                onSubmit={onSubmit}
+              />
+            )}
           </CardContent>
         </Card>
       </div>

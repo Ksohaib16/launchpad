@@ -7,5 +7,6 @@ import { EventsService } from './events.service.js';
   imports: [PrismaModule],
   controllers: [EventsController],
   providers: [EventsService],
+  exports: [EventsService],
 })
 export class EventsModule {}

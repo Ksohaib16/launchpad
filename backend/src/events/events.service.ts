@@ -6,13 +6,19 @@ import {
 } from '@nestjs/common';
 import { StorageDisk } from '@nestjs/storage';
 import { validationError } from '../common/validation-error.js';
-import type { Event } from '../generated/prisma/client.js';
+import type { Event, TicketCategory } from '../generated/prisma/client.js';
 import { EventStatus } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { EventImage, EventResponse } from './event.types.js';
 import type { EventDto, EventFormDto } from './events.schemas.js';
 
 const MAX_GALLERY_IMAGES = 5;
+
+// Every event is returned with its ticket types, in order.
+export const withTickets = {
+  tickets: { orderBy: { position: 'asc' } },
+} as const;
+type EventWithTickets = Event & { tickets: TicketCategory[] };
 
 @Injectable()
 export class EventsService {
@@ -25,6 +31,7 @@ export class EventsService {
     this.assertFutureStart(data.startsAt);
     const event = await this.prisma.event.create({
       data: { ...data, userId },
+      include: withTickets,
     });
     return this.toResponse(event);
   }
@@ -33,6 +40,7 @@ export class EventsService {
     const events = await this.prisma.event.findMany({
       where: { userId },
       orderBy: { startsAt: 'desc' },
+      include: withTickets,
     });
     return events.map((event) => this.toResponse(event));
   }
@@ -46,7 +54,11 @@ export class EventsService {
     if (data.startsAt.getTime() !== existing.startsAt.getTime()) {
       this.assertFutureStart(data.startsAt);
     }
-    const event = await this.prisma.event.update({ where: { id }, data });
+    const event = await this.prisma.event.update({
+      where: { id },
+      data,
+      include: withTickets,
+    });
     return this.toResponse(event);
   }
 
@@ -55,6 +67,7 @@ export class EventsService {
     const event = await this.prisma.event.update({
       where: { id },
       data: { formFields: fields },
+      include: withTickets,
     });
     return this.toResponse(event);
   }
@@ -64,9 +77,13 @@ export class EventsService {
     if (status === EventStatus.PUBLISHED && !existing.currentPageId) {
       throw new BadRequestException('Save a landing page before publishing');
     }
+    if (status === EventStatus.PUBLISHED && existing.tickets.length === 0) {
+      throw new BadRequestException('Add a ticket type before publishing');
+    }
     const event = await this.prisma.event.update({
       where: { id },
       data: { status },
+      include: withTickets,
     });
     return this.toResponse(event);
   }
@@ -94,6 +111,7 @@ export class EventsService {
     const updated = await this.prisma.event.update({
       where: { id },
       data: { [image]: key },
+      include: withTickets,
     });
     await this.deleteFiles(event[image]);
     return this.toResponse(updated);
@@ -113,6 +131,7 @@ export class EventsService {
     const updated = await this.prisma.event.update({
       where: { id },
       data: { galleryKeys: { push: key } },
+      include: withTickets,
     });
     return this.toResponse(updated);
   }
@@ -129,6 +148,7 @@ export class EventsService {
           (galleryKey) => galleryKey !== key,
         ),
       },
+      include: withTickets,
     });
     await this.disk.delete(key);
     return this.toResponse(updated);
@@ -143,7 +163,10 @@ export class EventsService {
   }
 
   private async findOwned(userId: string, id: string) {
-    const event = await this.prisma.event.findFirst({ where: { id, userId } });
+    const event = await this.prisma.event.findFirst({
+      where: { id, userId },
+      include: withTickets,
+    });
     if (!event) {
       throw new NotFoundException('Event not found');
     }
@@ -151,7 +174,7 @@ export class EventsService {
   }
 
   // A published event is locked: it must be unpublished before any edit.
-  private async findDraft(userId: string, id: string) {
+  async findDraft(userId: string, id: string) {
     const event = await this.findOwned(userId, id);
     if (event.status === EventStatus.PUBLISHED) {
       throw new ConflictException('Unpublish the event to edit it');
@@ -167,12 +190,12 @@ export class EventsService {
     }
   }
 
-  private toResponse({
+  toResponse({
     bannerKey,
     logoKey,
     galleryKeys,
     ...event
-  }: Event): EventResponse {
+  }: EventWithTickets): EventResponse {
     return {
       ...event,
       bannerUrl: bannerKey ? this.disk.url(bannerKey) : null,

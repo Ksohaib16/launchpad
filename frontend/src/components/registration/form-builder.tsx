@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import {
   Controller,
   useFieldArray,
@@ -9,7 +9,8 @@ import {
   useWatch,
   type Control,
 } from "react-hook-form";
-import { BackLink } from "@/components/back-link";
+import { EditorHeader } from "@/components/editor-header";
+import { ListItemActions } from "@/components/list-item-actions";
 import { RegistrationForm } from "@/components/registration/registration-form";
 import { SelectField } from "@/components/select-field";
 import { TextField } from "@/components/text-field";
@@ -25,11 +26,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
-import { useCurrentEvent, useSaveEventForm } from "@/hooks/use-events";
-import { EVENT_LOCKED } from "@/lib/events";
+import { useDraftEvent, useSaveEventForm } from "@/hooks/use-events";
 import {
   FIELD_TYPES,
   hasLimits,
@@ -38,6 +37,7 @@ import {
   withCleanOptions,
 } from "@/lib/form";
 import { showServerErrors } from "@/lib/form-errors";
+import { ticketOptions } from "@/lib/tickets";
 import {
   formBuilderSchema,
   type FormBuilderInput,
@@ -45,15 +45,12 @@ import {
 import type { OrgEvent } from "@/types/event";
 
 export function FormBuilder() {
-  const { data: event, isFetchedAfterMount } = useCurrentEvent();
-
-  if (!event || !isFetchedAfterMount) {
-    return <Skeleton className="h-96 rounded-xl" />;
-  }
-  if (event.status === "PUBLISHED") {
-    throw new Error(EVENT_LOCKED);
-  }
-  return <FormEditor event={event} />;
+  const event = useDraftEvent();
+  return event ? (
+    <FormEditor event={event} />
+  ) : (
+    <Skeleton className="h-96 rounded-xl" />
+  );
 }
 
 function FormEditor({ event }: { event: OrgEvent }) {
@@ -76,21 +73,14 @@ function FormEditor({ event }: { event: OrgEvent }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink href={`/events/${event.id}`}>{event.name}</BackLink>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Registration form
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Name, email and phone are always asked. Add your own questions.
-          </p>
-        </div>
-        <Button disabled={saveForm.isPending} onClick={save}>
-          {saveForm.isPending && <Spinner data-icon="inline-start" />}
-          Save form
-        </Button>
-      </div>
+      <EditorHeader
+        event={event}
+        title="Registration form"
+        description="Name, email and phone are always asked. Add your own questions."
+        saveLabel="Save form"
+        saving={saveForm.isPending}
+        onSave={save}
+      />
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <div className="flex flex-col gap-3">
@@ -99,7 +89,7 @@ function FormEditor({ event }: { event: OrgEvent }) {
               key={item.id}
               control={form.control}
               index={index}
-              last={index === fields.length - 1}
+              count={fields.length}
               onMove={(to) => move(index, to)}
               onRemove={() => remove(index)}
             />
@@ -119,6 +109,7 @@ function FormEditor({ event }: { event: OrgEvent }) {
             {/* Remounts when a question changes, so it uses the new rules. */}
             <RegistrationForm
               key={JSON.stringify(questions)}
+              tickets={ticketOptions(event)}
               fields={questions.map(withCleanOptions)}
               onSubmit={() =>
                 toast.add({ type: "success", title: "Looks good" })
@@ -134,7 +125,7 @@ function FormEditor({ event }: { event: OrgEvent }) {
 interface QuestionEditorProps {
   control: Control<FormBuilderInput>;
   index: number;
-  last: boolean;
+  count: number;
   onMove: (to: number) => void;
   onRemove: () => void;
 }
@@ -142,7 +133,7 @@ interface QuestionEditorProps {
 function QuestionEditor({
   control,
   index,
-  last,
+  count,
   onMove,
   onRemove,
 }: QuestionEditorProps) {
@@ -153,32 +144,13 @@ function QuestionEditor({
       <CardContent className="flex flex-col gap-4">
         <div className="flex items-center gap-1">
           <p className="mr-auto text-sm font-medium">Question {index + 1}</p>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Move up"
-            disabled={index === 0}
-            onClick={() => onMove(index - 1)}
-          >
-            <ArrowUpIcon />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Move down"
-            disabled={last}
-            onClick={() => onMove(index + 1)}
-          >
-            <ArrowDownIcon />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Remove question"
-            onClick={onRemove}
-          >
-            <Trash2Icon />
-          </Button>
+          <ListItemActions
+            index={index}
+            count={count}
+            removeLabel="Remove question"
+            onMove={onMove}
+            onRemove={onRemove}
+          />
         </div>
         <TextField
           control={control}

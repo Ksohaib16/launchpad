@@ -20,7 +20,15 @@ interface TextFieldProps<T extends FieldValues> {
   control: Control<T>;
   name: Path<T>;
   label: string;
-  type?: "text" | "email" | "tel" | "number" | "password" | "date" | "time";
+  type?:
+    | "text"
+    | "email"
+    | "tel"
+    | "number"
+    | "password"
+    | "date"
+    | "time"
+    | "datetime-local";
   autoComplete?: string;
   placeholder?: string;
   description?: string;

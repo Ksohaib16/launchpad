@@ -80,8 +80,11 @@ function answerSchema(field: FormField) {
     : z.union([z.literal(""), rule]);
 }
 
-export function registrationSchema(fields: FormField[]) {
+// The register page's rules: a ticket when there are any to pick, the fixed
+// fields, then each extra question.
+export function registrationSchema(fields: FormField[], hasTickets: boolean) {
   return z.object({
+    ticketId: hasTickets ? z.string().min(1, "Pick a ticket") : z.string(),
     name: z.string().trim().min(1, "Enter your name").max(150),
     email: z.email("Enter a valid email"),
     phone: z.string().trim().regex(PHONE, "Enter a valid phone number"),

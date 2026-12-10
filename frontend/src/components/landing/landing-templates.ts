@@ -20,6 +20,7 @@ type Content = LandingPage["content"];
 type Style<Type extends "Column" | "Section"> = Partial<
   Omit<LandingBlocks[Type], "content">
 >;
+type CardStyle = Style<"Column">;
 
 const section = (content: Content, style: Style<"Section"> = {}) =>
   block("Section", {
@@ -34,7 +35,7 @@ const section = (content: Content, style: Style<"Section"> = {}) =>
 const grid = (columns: LandingBlocks["Grid"]["columns"], ...content: Content) =>
   block("Grid", { columns, gap: "sm", content });
 
-const column = (content: Content, style: Style<"Column"> = {}) =>
+const column = (content: Content, style: CardStyle = {}) =>
   block("Column", {
     background: "",
     border: "",
@@ -74,8 +75,11 @@ const button = (
     width,
   });
 
-// The event's own banner, or a sample photo from Unsplash (free to use under
-// the Unsplash license) when it has none.
+// Sample photos from Unsplash (free to use under the Unsplash license).
+const unsplash = (id: string) =>
+  `https://images.unsplash.com/photo-${id}?w=1200&q=80&auto=format&fit=crop`;
+
+// The event's own banner, or a sample photo when it has none.
 const cover = (
   event: OrgEvent,
   photoId: string,
@@ -83,9 +87,7 @@ const cover = (
 ) =>
   block("Image", {
     source: "banner",
-    url: event.bannerUrl
-      ? ""
-      : `https://images.unsplash.com/photo-${photoId}?w=1200&q=80&auto=format&fit=crop`,
+    url: event.bannerUrl ? "" : unsplash(photoId),
     shape,
     size,
   });
@@ -95,6 +97,8 @@ const details = ({
   style = "list",
 }: Partial<LandingBlocks["EventDetails"]> = {}) =>
   block("EventDetails", { align, style });
+
+const contact = (align: Align = "left") => block("ContactInfo", { align });
 
 const separator = () => block("Separator", {});
 
@@ -107,6 +111,98 @@ const place = (event: OrgEvent) =>
 const topic = (title: string, body: string, align: Align = "left") => [
   heading(title, "h3", align),
   text(body, { align }),
+];
+
+// The sections the brief asks for (About, Schedule, Speakers, Sponsors,
+// Venue, FAQs, Contact). Every template has all of them, in its own style.
+
+// Sample sessions, spread over the event's own start and end time.
+const SESSIONS: [share: number, session: string][] = [
+  [0, "Doors open and welcome"],
+  [0.2, "Opening talk"],
+  [0.45, "Panel: building small, shipping fast"],
+  [0.75, "Open floor, food and networking"],
+];
+const QUARTER_HOUR = 15 * 60 * 1000;
+
+const schedule = (event: OrgEvent, card: CardStyle) => {
+  const start = new Date(event.startsAt).getTime();
+  const length = new Date(event.endsAt).getTime() - start;
+  const at = (share: number) =>
+    Math.round((start + share * length) / QUARTER_HOUR) * QUARTER_HOUR;
+
+  return column(
+    SESSIONS.flatMap(([share, session], index) => [
+      ...(index > 0 ? [separator()] : []),
+      heading(format(at(share), "h:mm a"), "label"),
+      text(session, { muted: "no" }),
+    ]),
+    card,
+  );
+};
+
+const SPEAKERS = [
+  ["1494790108377-be9c29b29330", "Maya Fernandes", "Design lead, Orbit"],
+  ["1507003211169-0a1dd7228f2d", "Arjun Rao", "Founder, Stackwise"],
+  ["1438761681033-6461ffad8d80", "Priya Nair", "Engineer, Northwind"],
+] as const;
+
+const speakers = (card: CardStyle) =>
+  grid(
+    "3",
+    ...SPEAKERS.map(([photo, name, role]) =>
+      column(
+        [
+          block("Image", {
+            source: "banner",
+            url: unsplash(photo),
+            shape: "circle",
+            size: "sm",
+          }),
+          heading(name, "h3", "center"),
+          text(role, { size: "sm", align: "center" }),
+        ],
+        card,
+      ),
+    ),
+  );
+
+const SPONSORS = ["Northwind", "Stackwise", "Orbit Labs", "Bluefin"];
+
+const sponsors = (
+  card: CardStyle,
+  columns: LandingBlocks["Grid"]["columns"] = "4",
+) =>
+  grid(
+    columns,
+    ...SPONSORS.map((name) => column([heading(name, "h3", "center")], card)),
+  );
+
+const venue = (event: OrgEvent, align: Align = "left") =>
+  topic(
+    place(event),
+    event.mode === "ONLINE"
+      ? "The joining link comes with your confirmation email."
+      : "Directions and parking details come with your confirmation email.",
+    align,
+  );
+
+const faqs = (align: Align = "left") => [
+  ...topic(
+    "Is it free?",
+    "Yes. Registration is free, and so are the food and drinks.",
+    align,
+  ),
+  ...topic(
+    "Can I bring a friend?",
+    "Of course. Ask them to register too, so we know how many people to expect.",
+    align,
+  ),
+  ...topic(
+    "What if I can't make it?",
+    "Reply to your confirmation email, so someone else can take your seat.",
+    align,
+  ),
 ];
 
 function spotlight(event: OrgEvent): Content {
@@ -123,8 +219,8 @@ function spotlight(event: OrgEvent): Content {
         column(
           [
             cover(event, "1540575467063-178a50c2df87"),
-            ...divider("Hosted by"),
-            block("ContactInfo", { align: "left" }),
+            ...divider("Contact"),
+            contact(),
           ],
           { sticky: "yes" },
         ),
@@ -150,34 +246,23 @@ function spotlight(event: OrgEvent): Content {
               ],
               card,
             ),
-            ...divider("About event"),
+            ...divider("About the event"),
             heading("A few hours with people who build", "h2"),
             text(event.description, { size: "lg", muted: "no" }),
-            heading("What to expect", "h3"),
-            text(
-              "Short talks from people doing the work.\nTime to meet everyone in the room.\nFood and drinks to finish.",
-            ),
             ...topic(
               "Who it's for",
-              "Anyone curious about the topic, from students to people with years in the field. You don't need to know anyone. Most people come alone and leave with a few new contacts.",
+              "Anyone curious about the topic, from students to people with years in the field. Most people come alone and leave with a few new contacts.",
             ),
-            ...topic(
-              "How the time is spent",
-              "We start with a short welcome, then two or three talks of about fifteen minutes each. After that the room opens up for questions, demos and conversation over food.",
-            ),
-            ...divider("Good to know"),
-            ...topic(
-              "Do I need to bring anything?",
-              "Just yourself. If you want to show something you've built, bring a laptop and tell us when you arrive.",
-            ),
-            ...topic(
-              "Will there be food?",
-              "Yes. Snacks and drinks are served throughout, with vegetarian options.",
-            ),
-            ...topic(
-              "Can I bring a friend?",
-              "Of course. Ask them to register too, so we know how many people to expect.",
-            ),
+            ...divider("Schedule"),
+            schedule(event, card),
+            ...divider("Speakers"),
+            speakers(card),
+            ...divider("Sponsors"),
+            sponsors(card),
+            ...divider("Venue"),
+            ...venue(event),
+            ...divider("FAQs"),
+            ...faqs(),
           ],
           { span: "2", padding: "sm" },
         ),
@@ -192,6 +277,7 @@ function split(event: OrgEvent): Content {
     border: "#e7dfd2",
     padding: "md",
   } as const;
+  const title = (value: string) => heading(value, "label");
 
   return [
     section([
@@ -221,29 +307,24 @@ function split(event: OrgEvent): Content {
               ],
               card,
             ),
-            heading("About", "label"),
+            title("About the event"),
             text(event.description, { muted: "no" }),
             ...topic(
               "What to expect",
-              "A relaxed evening built around a few short talks. Each speaker shares one idea they care about, then we open the floor. There's no stage show, just people talking about real work.",
+              "A relaxed evening built around a few short talks. Each speaker shares one idea they care about, then we open the floor.",
             ),
-            ...topic(
-              "Who should come",
-              "People who like learning from others: makers, students, founders and the simply curious. Come on your own or with your team.",
-            ),
-            ...topic(
-              "How the evening runs",
-              "Arrive and grab a drink.\nShort talks, about fifteen minutes each.\nQuestions and open conversation.\nFood, and time to meet everyone.",
-            ),
-            heading("Questions", "label"),
-            ...topic(
-              "Is it really free?",
-              "Yes. Registration is free, and so are the food and drinks.",
-            ),
-            ...topic(
-              "What if I can't make it?",
-              "Let us know by replying to your confirmation email, so someone else can take your seat.",
-            ),
+            title("Schedule"),
+            schedule(event, card),
+            title("Speakers"),
+            speakers(card),
+            title("Sponsors"),
+            sponsors(card),
+            title("Venue"),
+            ...venue(event),
+            title("FAQs"),
+            ...faqs(),
+            title("Contact"),
+            contact(),
           ],
           { span: "2", padding: "sm" },
         ),
@@ -258,6 +339,8 @@ function bento(event: OrgEvent): Content {
     border: "#22352a",
     padding: "md",
   } as const;
+  const wideTile = { ...tile, span: "2" } as const;
+  const title = (value: string) => text(value, { size: "sm" });
 
   return [
     section([
@@ -269,61 +352,26 @@ function bento(event: OrgEvent): Content {
             heading(event.name, "h1"),
             text(
               "One evening, one room, and the people building what's next.",
-              {
-                size: "lg",
-              },
+              { size: "lg" },
             ),
             button("Save my spot"),
           ],
-          { ...tile, span: "2", rows: "2", padding: "lg" },
+          { ...wideTile, rows: "2", padding: "lg" },
         ),
         column(
           [cover(event, "1540575467063-178a50c2df87", { shape: "rounded" })],
-          {
-            span: "2",
-            rows: "2",
-          },
+          { span: "2", rows: "2" },
         ),
+        column([title("Venue"), details({ style: "tiles" })], wideTile),
         column(
-          [text("When and where", { size: "sm" }), details({ style: "tiles" })],
-          { ...tile, span: "2" },
+          [title("About the event"), text(event.description, { muted: "no" })],
+          wideTile,
         ),
-        column(
-          [
-            text("About", { size: "sm" }),
-            text(event.description, { muted: "no" }),
-            text(`Hosted by ${event.organizerName}`, { size: "sm" }),
-          ],
-          { ...tile, span: "2" },
-        ),
-        column(
-          [
-            text("The programme", { size: "sm" }),
-            ...topic(
-              "Talks that get to the point",
-              "Three speakers, fifteen minutes each, on what they're building and what they learned doing it.",
-            ),
-            ...topic(
-              "Open floor",
-              "Questions, quick demos and conversation. Bring something to show if you like.",
-            ),
-          ],
-          { ...tile, span: "2" },
-        ),
-        column(
-          [
-            text("Good to know", { size: "sm" }),
-            ...topic(
-              "Who is it for?",
-              "Builders, students and anyone curious. No experience needed, and most people come alone.",
-            ),
-            ...topic(
-              "What does it cost?",
-              "Nothing. Entry, food and drinks are free. Registration helps us plan.",
-            ),
-          ],
-          { ...tile, span: "2" },
-        ),
+        column([title("Schedule"), schedule(event, {})], wideTile),
+        column([title("Sponsors"), sponsors(tile, "2")], wideTile),
+        column([title("Speakers"), speakers({})], { ...tile, span: "full" }),
+        column([title("FAQs"), ...faqs()], wideTile),
+        column([title("Contact"), contact()], wideTile),
       ),
     ]),
   ];
@@ -335,6 +383,7 @@ function invite(event: OrgEvent): Content {
     border: "#ead8d2",
     padding: "md",
   } as const;
+  const title = (value: string) => heading(value, "h2", "center");
 
   return [
     section(
@@ -350,40 +399,27 @@ function invite(event: OrgEvent): Content {
             }),
             details({ align: "center" }),
             button("I'm coming", { align: "center" }),
-            separator(),
-            text(event.description, { align: "center" }),
-            text(`Hosted by ${event.organizerName}`, {
-              size: "sm",
-              align: "center",
-            }),
           ],
           { ...card, padding: "lg" },
         ),
-        heading("The evening", "h2", "center"),
+        title("About the event"),
+        text(event.description, { align: "center", muted: "no" }),
         text(
-          "We gather around one long table. Between courses, three people from our community each tell a short story about something that changed the way they work or live. Then there's dessert, and plenty of time to talk.",
+          "We gather around one long table. Between courses, three people from our community each tell a short story, then there's dessert and plenty of time to talk.",
           { align: "center" },
         ),
-        ...topic(
-          "Who's coming",
-          "Neighbours, old friends and people we haven't met yet. Everyone is welcome, and our hosts will make sure you're introduced.",
-          "center",
-        ),
-        ...topic(
-          "What to wear",
-          "Whatever you're comfortable in. Most people come in smart casual.",
-          "center",
-        ),
-        ...topic(
-          "Food",
-          "A shared menu with vegetarian and vegan dishes. Tell us about any allergies when you register.",
-          "center",
-        ),
-        ...topic(
-          "Getting there",
-          "The address is on your confirmation email. Please arrive a few minutes early so we can start together.",
-          "center",
-        ),
+        title("Schedule"),
+        schedule(event, card),
+        title("Speakers"),
+        speakers(card),
+        title("Sponsors"),
+        sponsors(card, "2"),
+        title("Venue"),
+        ...venue(event, "center"),
+        title("FAQs"),
+        ...faqs("center"),
+        title("Contact"),
+        contact("center"),
       ],
       { width: "narrow" },
     ),

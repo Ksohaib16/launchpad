@@ -23,6 +23,7 @@ export interface FormField {
 }
 
 export interface RegistrationInput {
+  ticketId: string;
   name: string;
   email: string;
   phone: string;

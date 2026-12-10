@@ -31,6 +31,7 @@ export function RegisterPreview() {
         <RegisterPage
           event={event}
           theme={page?.content.root.props ?? DEFAULT_THEME}
+          preview
           onSubmit={() =>
             toast.add({
               type: "success",

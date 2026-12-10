@@ -1,4 +1,5 @@
 import type { EVENT_CATEGORIES, EVENT_MODES } from "@/lib/events";
+import type { TICKET_TYPES } from "@/lib/tickets";
 import type { FormField } from "@/types/form";
 
 export type EventCategory = (typeof EVENT_CATEGORIES)[number]["value"];
@@ -6,6 +7,19 @@ export type EventCategory = (typeof EVENT_CATEGORIES)[number]["value"];
 export type EventMode = (typeof EVENT_MODES)[number]["value"];
 
 export type EventStatus = "DRAFT" | "PUBLISHED";
+
+export type TicketType = (typeof TICKET_TYPES)[number]["value"];
+
+// A ticket type people pick when they register.
+export interface TicketCategory {
+  id: string;
+  name: string;
+  description: string;
+  type: TicketType;
+  seats: number;
+  // Seats already taken by registrations.
+  taken: number;
+}
 
 export interface OrgEvent {
   id: string;
@@ -24,6 +38,13 @@ export interface OrgEvent {
   gallery: { key: string; url: string }[];
   currentPageId: string | null;
   formFields: FormField[];
+  tickets: TicketCategory[];
+  // Null means no limit beyond each ticket type's seats.
+  capacity: number | null;
+  // Null opens registration when the event is published, and closes it when
+  // the event starts.
+  registrationOpensAt: string | null;
+  registrationClosesAt: string | null;
   status: EventStatus;
   createdAt: string;
   updatedAt: string;
@@ -37,6 +58,10 @@ export type EventPayload = Omit<
   | "gallery"
   | "currentPageId"
   | "formFields"
+  | "tickets"
+  | "capacity"
+  | "registrationOpensAt"
+  | "registrationClosesAt"
   | "status"
   | "createdAt"
   | "updatedAt"

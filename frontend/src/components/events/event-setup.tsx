@@ -24,14 +24,27 @@ interface SetupStep {
   locked?: boolean;
 }
 
+// What the form asks: the fixed fields, plus the organizer's own questions.
+function formSummary(questions: number) {
+  const fixed = "Name, email and phone";
+  if (questions === 0) {
+    return `${fixed}. Add your own questions if you need more.`;
+  }
+  return `${fixed}, plus ${questions} of your own ${questions === 1 ? "question" : "questions"}.`;
+}
+
+// A step is done when it is ready for publishing, the same rule the Publish
+// button uses.
 function setupSteps(event: OrgEvent): SetupStep[] {
+  const locked = event.status === "PUBLISHED";
+
   return [
     {
       title: "Event details",
       description: "Name, date, place and images.",
       done: true,
       action: { label: "Edit", href: `/events/${event.id}/edit` },
-      locked: event.status === "PUBLISHED",
+      locked,
     },
     {
       title: "Landing page",
@@ -44,17 +57,20 @@ function setupSteps(event: OrgEvent): SetupStep[] {
     },
     {
       title: "Registration form",
-      description: "What to ask when people register.",
-      done: event.formFields.length > 0,
-      action: {
-        label: event.formFields.length > 0 ? "Edit form" : "Build form",
-        href: `/events/${event.id}/form`,
-      },
-      locked: event.status === "PUBLISHED",
+      description: formSummary(event.formFields.length),
+      done: true,
+      action: { label: "Edit form", href: `/events/${event.id}/form` },
+      locked,
     },
     {
       title: "Tickets",
-      description: "Ticket types, seats and dates.",
+      description: "Ticket types, seats and when registration opens.",
+      done: event.tickets.length > 0,
+      action: {
+        label: event.tickets.length > 0 ? "Edit tickets" : "Add tickets",
+        href: `/events/${event.id}/tickets`,
+      },
+      locked,
     },
   ];
 }
@@ -72,7 +88,7 @@ export function EventSetup() {
         <CardTitle>Set up your event</CardTitle>
         <CardDescription>
           {event.status === "PUBLISHED"
-            ? "Published. Unpublish to change details or the live page."
+            ? "Published. Unpublish to change details, the form, tickets or the live page."
             : "Finish these steps, then publish."}
         </CardDescription>
       </CardHeader>

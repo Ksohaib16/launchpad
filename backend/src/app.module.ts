@@ -13,6 +13,7 @@ import { EmailModule } from './mail/email.module.js';
 import { PagesModule } from './pages/pages.module.js';
 import { FilesModule } from './storage/files.module.js';
 import { createStorageOptions } from './storage/storage.config.js';
+import { TicketsModule } from './tickets/tickets.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -49,6 +50,7 @@ import { UsersModule } from './users/users.module.js';
     FilesModule,
     EventsModule,
     PagesModule,
+    TicketsModule,
   ],
   controllers: [AppController],
   providers: [
