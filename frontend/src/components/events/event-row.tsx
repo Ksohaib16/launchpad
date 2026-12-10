@@ -4,6 +4,7 @@ import {
   ClockIcon,
   EllipsisIcon,
   MapPinIcon,
+  PaintbrushIcon,
   PencilIcon,
   Trash2Icon,
   VideoIcon,
@@ -13,6 +14,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { DeleteEventDialog } from "@/components/events/delete-event-dialog";
+import { StatusPill } from "@/components/events/status-pill";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,12 +25,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { formatTimeRange } from "@/lib/dates";
 import { categoryLabel } from "@/lib/events";
-import { cn } from "@/lib/utils";
 import type { OrgEvent } from "@/types/event";
 
 export function EventRow({ event }: { event: OrgEvent }) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const editUrl = `/events/${event.id}/edit`;
+  const eventUrl = `/events/${event.id}`;
 
   return (
     <li className="relative flex items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/50">
@@ -36,7 +37,7 @@ export function EventRow({ event }: { event: OrgEvent }) {
       <Thumbnail event={event} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <Link
-          href={editUrl}
+          href={eventUrl}
           className="truncate font-medium after:absolute after:inset-0"
         >
           {event.name}
@@ -77,9 +78,13 @@ export function EventRow({ event }: { event: OrgEvent }) {
           <EllipsisIcon />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem render={<Link href={editUrl} />}>
+          <DropdownMenuItem render={<Link href={`${eventUrl}/edit`} />}>
             <PencilIcon />
-            Edit
+            Edit details
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<Link href={`${eventUrl}/pages`} />}>
+            <PaintbrushIcon />
+            Landing page
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
@@ -100,7 +105,6 @@ export function EventRow({ event }: { event: OrgEvent }) {
 }
 
 function DateBlock({ iso }: { iso: string }) {
-
   return (
     <div className="flex w-14 shrink-0 flex-col items-center overflow-hidden rounded-lg border bg-background text-center shadow-xs">
       <span className="w-full bg-muted py-0.5 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
@@ -122,23 +126,14 @@ function Thumbnail({ event }: { event: OrgEvent }) {
   return (
     <div className="relative hidden h-12 w-20 shrink-0 overflow-hidden rounded-md border bg-linear-to-br from-muted to-muted-foreground/15 sm:block">
       {imageUrl && (
-        <Image src={imageUrl} alt="" fill unoptimized className="object-cover" />
+        <Image
+          src={imageUrl}
+          alt=""
+          fill
+          unoptimized
+          className="object-cover"
+        />
       )}
     </div>
-  );
-}
-
-function StatusPill({ status }: { status: OrgEvent["status"] }) {
-  const published = status === "PUBLISHED";
-  return (
-    <span className="flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium">
-      <span
-        className={cn(
-          "size-1.5 rounded-full",
-          published ? "bg-emerald-500" : "bg-amber-500",
-        )}
-      />
-      {published ? "Published" : "Draft"}
-    </span>
   );
 }

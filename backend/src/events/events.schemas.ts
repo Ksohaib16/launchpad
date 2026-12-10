@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { EventCategory, EventMode } from '../generated/prisma/enums.js';
+import {
+  EventCategory,
+  EventMode,
+  EventStatus,
+} from '../generated/prisma/enums.js';
 
 const dateTime = z.iso
   .datetime({ offset: true })
@@ -36,3 +40,6 @@ export const eventSchema = z
     },
   );
 export type EventDto = z.infer<typeof eventSchema>;
+
+export const eventStatusSchema = z.object({ status: z.enum(EventStatus) });
+export type EventStatusDto = z.infer<typeof eventStatusSchema>;

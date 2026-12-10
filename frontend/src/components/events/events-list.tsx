@@ -5,7 +5,6 @@ import { CalendarPlusIcon } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { EventRow } from "@/components/events/event-row";
-import { FormAlert } from "@/components/form-alert";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -20,9 +19,9 @@ import { useEvents } from "@/hooks/use-events";
 import type { OrgEvent } from "@/types/event";
 
 export function EventsList() {
-  const { data: events, isPending, error } = useEvents();
+  const { data: events } = useEvents();
 
-  if (isPending) {
+  if (!events) {
     return (
       <div className="flex flex-col gap-2">
         {[0, 1, 2].map((item) => (
@@ -30,10 +29,6 @@ export function EventsList() {
         ))}
       </div>
     );
-  }
-
-  if (error) {
-    return <FormAlert message={error.message} />;
   }
 
   if (events.length === 0) {

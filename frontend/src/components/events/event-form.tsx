@@ -102,7 +102,7 @@ export function EventForm({ defaultValues, event }: EventFormProps) {
               variant="ghost"
               size="lg"
               nativeButton={false}
-              render={<Link href="/events" />}
+              render={<Link href={event ? `/events/${event.id}` : "/events"} />}
             >
               Cancel
             </Button>

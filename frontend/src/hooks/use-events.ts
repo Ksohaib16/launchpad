@@ -1,11 +1,12 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { toast } from "@/components/ui/toast";
 import { toEventPayload } from "@/lib/events";
 import type { EventInput } from "@/schemas/event.schema";
 import * as eventService from "@/services/event.service";
+import type { EventStatus } from "@/types/event";
 
 const eventsKey = ["events"];
 
@@ -18,6 +19,12 @@ export function useEvent(id: string) {
     queryKey: [...eventsKey, id],
     queryFn: () => eventService.getEvent(id),
   });
+}
+
+// The event whose id is in the URL, e.g. /events/[id]/landing.
+export function useCurrentEvent() {
+  const { id } = useParams<{ id: string }>();
+  return useEvent(id);
 }
 
 export function useSaveEvent(id?: string) {
@@ -34,14 +41,44 @@ export function useSaveEvent(id?: string) {
         toast.add({
           type: "warning",
           title: "Event saved, but some images failed",
-          description: "Open Edit to add them again.",
+          description: "Open Details to add them again.",
         }),
       );
+      return event;
     },
-    onSuccess: () => {
+    onSuccess: (event) => {
       queryClient.invalidateQueries({ queryKey: eventsKey });
-      router.push("/events");
+      toast.add({
+        type: "success",
+        title: id ? "Event saved" : "Event created",
+      });
+      router.push(`/events/${event.id}`);
     },
+  });
+}
+
+export function useEventStatus(id: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (status: EventStatus) =>
+      eventService.updateEventStatus(id, status),
+    onSuccess: (event) => {
+      queryClient.invalidateQueries({ queryKey: eventsKey });
+      toast.add({
+        type: "success",
+        title:
+          event.status === "PUBLISHED"
+            ? "Event published"
+            : "Event unpublished",
+      });
+    },
+    onError: (error) =>
+      toast.add({
+        type: "error",
+        title: "Couldn't update",
+        description: error.message,
+      }),
   });
 }
 

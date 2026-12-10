@@ -1,11 +1,13 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { StorageDisk } from '@nestjs/storage';
 import { validationError } from '../common/validation-error.js';
 import type { Event } from '../generated/prisma/client.js';
+import { EventStatus } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { EventImage, EventResponse } from './event.types.js';
 import type { EventDto } from './events.schemas.js';
@@ -40,11 +42,23 @@ export class EventsService {
   }
 
   async update(userId: string, id: string, data: EventDto) {
-    const existing = await this.findOwned(userId, id);
+    const existing = await this.findDraft(userId, id);
     if (data.startsAt.getTime() !== existing.startsAt.getTime()) {
       this.assertFutureStart(data.startsAt);
     }
     const event = await this.prisma.event.update({ where: { id }, data });
+    return this.toResponse(event);
+  }
+
+  async updateStatus(userId: string, id: string, status: EventStatus) {
+    const existing = await this.findOwned(userId, id);
+    if (status === EventStatus.PUBLISHED && !existing.currentPageId) {
+      throw new BadRequestException('Save a landing page before publishing');
+    }
+    const event = await this.prisma.event.update({
+      where: { id },
+      data: { status },
+    });
     return this.toResponse(event);
   }
 
@@ -64,7 +78,7 @@ export class EventsService {
     image: EventImage,
     key: string,
   ) {
-    const event = await this.findOwned(userId, id).catch(async (error) => {
+    const event = await this.findDraft(userId, id).catch(async (error) => {
       await this.disk.delete(key);
       throw error;
     });
@@ -77,7 +91,7 @@ export class EventsService {
   }
 
   async addGalleryImage(userId: string, id: string, key: string) {
-    const event = await this.findOwned(userId, id).catch(async (error) => {
+    const event = await this.findDraft(userId, id).catch(async (error) => {
       await this.disk.delete(key);
       throw error;
     });
@@ -95,7 +109,7 @@ export class EventsService {
   }
 
   async removeGalleryImage(userId: string, id: string, key: string) {
-    const event = await this.findOwned(userId, id);
+    const event = await this.findDraft(userId, id);
     if (!event.galleryKeys.includes(key)) {
       throw new NotFoundException('Photo not found');
     }
@@ -123,6 +137,15 @@ export class EventsService {
     const event = await this.prisma.event.findFirst({ where: { id, userId } });
     if (!event) {
       throw new NotFoundException('Event not found');
+    }
+    return event;
+  }
+
+  // A published event is locked: it must be unpublished before any edit.
+  private async findDraft(userId: string, id: string) {
+    const event = await this.findOwned(userId, id);
+    if (event.status === EventStatus.PUBLISHED) {
+      throw new ConflictException('Unpublish the event to edit it');
     }
     return event;
   }

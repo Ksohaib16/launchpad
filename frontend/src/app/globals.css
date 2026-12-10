@@ -48,7 +48,8 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
+:root,
+.light {
   --background: oklch(0.99 0.004 80);
   --foreground: oklch(0.22 0.015 50);
   --card: oklch(1 0 0);
@@ -115,6 +116,36 @@
   --sidebar-accent-foreground: oklch(0.96 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.7 0.18 50);
+}
+
+/* Puck's editor UI uses the app theme, so the builder follows light and dark
+   mode. https://puckeditor.com/docs/editor/customize/theming */
+:root {
+  --puck-font-family: var(--font-sans);
+  --puck-color-surface: var(--background);
+  --puck-color-surface-muted: var(--muted);
+  --puck-color-surface-subtle: var(--muted);
+  --puck-color-surface-inverse: var(--foreground);
+  --puck-color-text: var(--foreground);
+  --puck-color-text-secondary: var(--muted-foreground);
+  --puck-color-text-muted: var(--muted-foreground);
+  --puck-color-text-subtle: var(--muted-foreground);
+  --puck-color-text-disabled: var(--muted-foreground);
+  --puck-color-text-inverse: var(--background);
+  --puck-color-bg-disabled: var(--muted);
+  --puck-color-border: var(--border);
+  --puck-color-border-muted: var(--border);
+  --puck-color-border-hover: var(--input);
+  --puck-color-interactive: var(--primary);
+  --puck-color-interactive-hover: var(--primary);
+  --puck-color-interactive-active: var(--primary);
+  --puck-color-interactive-subtle: var(--accent);
+  --puck-color-interactive-soft: var(--accent);
+  --puck-color-interactive-soft-hover: var(--muted);
+  --puck-color-interactive-neutral-hover: var(--accent);
+  --puck-color-focus-ring: var(--ring);
+  --puck-color-selection-border: var(--ring);
+  --puck-color-selection-bg: color-mix(in oklab, var(--ring) 15%, transparent);
 }
 
 @layer base {

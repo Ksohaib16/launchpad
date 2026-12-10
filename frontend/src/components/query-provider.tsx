@@ -28,6 +28,10 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
       queryCache,
       defaultOptions: {
         queries: {
+          // A load that fails with nothing to show goes to app/error.tsx.
+          // 401s are left out: the cache above sends those to login.
+          throwOnError: (error, query) =>
+            !isUnauthorized(error) && query.state.data === undefined,
           retry: (failureCount, error) =>
             !(error instanceof ApiError && error.status < 500) &&
             failureCount < 3,

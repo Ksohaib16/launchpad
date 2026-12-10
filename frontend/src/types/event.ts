@@ -21,6 +21,7 @@ export interface OrgEvent {
   bannerUrl: string | null;
   logoUrl: string | null;
   gallery: { key: string; url: string }[];
+  currentPageId: string | null;
   status: EventStatus;
   createdAt: string;
   updatedAt: string;
@@ -28,5 +29,12 @@ export interface OrgEvent {
 
 export type EventPayload = Omit<
   OrgEvent,
-  "id" | "bannerUrl" | "logoUrl" | "gallery" | "status" | "createdAt" | "updatedAt"
+  | "id"
+  | "bannerUrl"
+  | "logoUrl"
+  | "gallery"
+  | "currentPageId"
+  | "status"
+  | "createdAt"
+  | "updatedAt"
 >;

@@ -92,8 +92,26 @@ model Event {
   logoKey       String?
   galleryKeys   String[]      @default([])
   status        EventStatus   @default(DRAFT)
+  pages         LandingPage[] @relation("EventPages")
+  // The landing page people see. Locked while the event is published.
+  currentPageId String?       @unique @db.Uuid
+  currentPage   LandingPage?  @relation("CurrentPage", fields: [currentPageId], references: [id], onDelete: SetNull)
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
   @@index([userId, startsAt])
+}
+
+// A saved landing page in Puck's data format. An event can have many.
+model LandingPage {
+  id         String   @id @default(uuid()) @db.Uuid
+  eventId    String   @db.Uuid
+  event      Event    @relation("EventPages", fields: [eventId], references: [id], onDelete: Cascade)
+  name       String
+  content    Json
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  currentFor Event?   @relation("CurrentPage")
+
+  @@index([eventId])
 }

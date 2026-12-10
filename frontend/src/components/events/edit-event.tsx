@@ -1,22 +1,18 @@
 "use client";
 
-import { useParams } from "next/navigation";
 import { EventForm } from "@/components/events/event-form";
-import { FormAlert } from "@/components/form-alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useEvent } from "@/hooks/use-events";
-import { toEventInput } from "@/lib/events";
+import { useCurrentEvent } from "@/hooks/use-events";
+import { EVENT_LOCKED, toEventInput } from "@/lib/events";
 
 export function EditEvent() {
-  const { id } = useParams<{ id: string }>();
-  const { data: event, isPending, error } = useEvent(id);
+  const { data: event, isFetchedAfterMount } = useCurrentEvent();
 
-  if (isPending) {
+  if (!event || !isFetchedAfterMount) {
     return <Skeleton className="h-96 rounded-xl" />;
   }
-
-  if (error) {
-    return <FormAlert message={error.message} />;
+  if (event.status === "PUBLISHED") {
+    throw new Error(EVENT_LOCKED);
   }
 
   return <EventForm defaultValues={toEventInput(event)} event={event} />;

@@ -72,3 +72,12 @@ export function toEventPayload({
     endsAt: toIso(date, endTime),
   };
 }
+
+// Shown on the error page when someone opens a locked editor by URL.
+export const EVENT_LOCKED =
+  "This event is published. Unpublish it to make changes.";
+
+// The current page of a published event is live, so it is locked.
+export function isLivePage(event: OrgEvent, pageId: string) {
+  return event.status === "PUBLISHED" && event.currentPageId === pageId;
+}

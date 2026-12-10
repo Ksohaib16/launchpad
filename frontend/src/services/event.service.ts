@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 import type { EventInput } from "@/schemas/event.schema";
-import type { EventPayload, OrgEvent } from "@/types/event";
+import type { EventPayload, EventStatus, OrgEvent } from "@/types/event";
 
 export async function listEvents() {
   const { data } = await api.get<OrgEvent[]>("/events");
@@ -19,6 +19,11 @@ export async function createEvent(input: EventPayload) {
 
 export async function updateEvent(id: string, input: EventPayload) {
   const { data } = await api.put<OrgEvent>(`/events/${id}`, input);
+  return data;
+}
+
+export async function updateEventStatus(id: string, status: EventStatus) {
+  const { data } = await api.put<OrgEvent>(`/events/${id}/status`, { status });
   return data;
 }
 

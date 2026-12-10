@@ -10,6 +10,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { validationError } from './common/validation-error.js';
 import { EventsModule } from './events/events.module.js';
 import { EmailModule } from './mail/email.module.js';
+import { PagesModule } from './pages/pages.module.js';
 import { FilesModule } from './storage/files.module.js';
 import { createStorageOptions } from './storage/storage.config.js';
 import { UsersModule } from './users/users.module.js';
@@ -47,6 +48,7 @@ import { UsersModule } from './users/users.module.js';
     AuthModule,
     FilesModule,
     EventsModule,
+    PagesModule,
   ],
   controllers: [AppController],
   providers: [
