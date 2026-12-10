@@ -55,7 +55,6 @@ export class AuthStore implements SessionStore, EmailTokenStore {
     return this.prisma.session.findMany({ where: { userId } });
   }
 
-  // this is for deleting all session for the user
   async deleteUserSessions(userId: string): Promise<void> {
     await this.prisma.session.deleteMany({ where: { userId } });
   }

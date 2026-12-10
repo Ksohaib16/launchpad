@@ -6,15 +6,27 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { participantsCsv } from './participants.csv.js';
 import type { ParticipantsQuery } from './participants.schemas.js';
 
+// "yes" = has a check-in time, "no" = none, nothing = no filter.
+function checkedInWhere(checkedIn: ParticipantsQuery['checkedIn']) {
+  if (checkedIn === 'yes') {
+    return { not: null };
+  }
+  if (checkedIn === 'no') {
+    return null;
+  }
+  return undefined;
+}
+
 function participantsWhere(
   eventId: string,
-  { search, ticketId, from, to }: ParticipantsQuery,
+  { search, ticketId, from, to, checkedIn }: ParticipantsQuery,
 ): Prisma.RegistrationWhereInput {
   const contains = { contains: search, mode: 'insensitive' } as const;
   return {
     eventId,
     ticketId,
     createdAt: { gte: from, lt: to },
+    checkedInAt: checkedInWhere(checkedIn),
     OR: search
       ? [{ name: contains }, { email: contains }, { phone: contains }]
       : undefined,
@@ -91,6 +103,7 @@ export class ParticipantsService {
         answers: true,
         questions: true,
         createdAt: true,
+        checkedInAt: true,
         ticket: { select: { name: true } },
       },
     });

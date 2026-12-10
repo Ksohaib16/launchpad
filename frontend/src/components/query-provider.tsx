@@ -8,6 +8,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiError } from "@/lib/api";
+import { loginPath } from "@/lib/login-redirect";
 
 function isUnauthorized(error: Error) {
   return error instanceof ApiError && error.status === 401;
@@ -20,7 +21,7 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
       onError: (error) => {
         if (isUnauthorized(error)) {
           queryCache.clear();
-          router.replace("/login");
+          router.replace(loginPath(window.location.pathname));
         }
       },
     });

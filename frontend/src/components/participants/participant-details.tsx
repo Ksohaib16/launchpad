@@ -1,6 +1,5 @@
 "use client";
 
-import { format } from "date-fns";
 import {
   Sheet,
   SheetContent,
@@ -8,6 +7,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { formatCheckIn, formatDateTime } from "@/lib/dates";
 import type { Participant } from "@/types/participant";
 
 function answerText(answer: string | string[] | undefined) {
@@ -47,12 +47,16 @@ export function ParticipantDetails({
             <SheetHeader>
               <SheetTitle>{participant.name}</SheetTitle>
               <SheetDescription>
-                Registered {format(participant.createdAt, "d MMM yyyy, h:mm a")}
+                Registered {formatDateTime(participant.createdAt)}
               </SheetDescription>
             </SheetHeader>
             <dl className="flex flex-col gap-4 overflow-y-auto px-4 pb-6">
               <Detail label="Registration ID" value={participant.code} />
               <Detail label="Ticket" value={participant.ticket.name} />
+              <Detail
+                label="Checked in"
+                value={formatCheckIn(participant.checkedInAt)}
+              />
               <Detail label="Email" value={participant.email} />
               <Detail label="Phone" value={participant.phone} />
               {participant.questions.map((question) => (

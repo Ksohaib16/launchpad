@@ -10,6 +10,8 @@ export interface RegistrationEmailDetails {
   startsAt: Date;
   place: string;
   eventUrl: string;
+  // A PNG, shown in the email as an inline image.
+  qrCode: Buffer;
 }
 
 export interface CancellationEmailDetails {
@@ -48,13 +50,17 @@ export class EmailService {
 
   async sendRegistrationConfirmation(
     to: string,
-    { startsAt, ...details }: RegistrationEmailDetails,
+    { startsAt, qrCode, ...details }: RegistrationEmailDetails,
   ) {
     await this.mailer.send({
       to,
       subject: `You're registered for ${details.eventName}`,
       template: 'registration-confirmed',
       context: { ...details, when: this.dateFormat.format(startsAt) },
+      // The template shows it with <img src="cid:qr-code">.
+      attachments: [
+        { filename: 'ticket.png', content: qrCode, cid: 'qr-code' },
+      ],
     });
   }
 

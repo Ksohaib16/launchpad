@@ -1,10 +1,12 @@
 import { randomInt } from 'node:crypto';
 import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import QRCode from 'qrcode';
 import { validationError } from '../common/validation-error.js';
 import type { FormField } from '../events/events.schemas.js';
 import { EventsService } from '../events/events.service.js';
 import {
+  checkInPath,
   CLOSED_MESSAGES,
   closedReason,
   publicPath,
@@ -48,7 +50,43 @@ export class RegistrationsService {
   async register(organization: string, slug: string, dto: RegisterDto) {
     const eventId = await this.events.findPublicId(organization, slug);
 
-    const { event, confirmed } = await this.prisma.$transaction(async (tx) => {
+    const { event, ticket, registration } = await this.saveRegistration(
+      eventId,
+      dto,
+    );
+
+    const confirmed = {
+      code: registration.code,
+      name: registration.name,
+      email: registration.email,
+      ticket: ticket.name,
+    };
+    const qrCode = await this.ticketQrCode(registration.id);
+    await this.sendConfirmation(confirmed.email, {
+      ...confirmed,
+      eventName: event.name,
+      startsAt: event.startsAt,
+      place: event.location,
+      eventUrl: this.appUrl + publicPath(organization, event.slug),
+      qrCode,
+    });
+    return {
+      ...confirmed,
+      // The page shows the same PNG as an <img> data URL.
+      qrCode: `data:image/png;base64,${qrCode.toString('base64')}`,
+    };
+  }
+
+  // The organizer scans it at the door, which opens the check-in page.
+  private ticketQrCode(registrationId: string) {
+    return QRCode.toBuffer(this.appUrl + checkInPath(registrationId), {
+      width: 400,
+      margin: 1,
+    });
+  }
+
+  private saveRegistration(eventId: string, dto: RegisterDto) {
+    return this.prisma.$transaction(async (tx) => {
       // One registration at a time per event, with fresh data, so the last
       // seat can't go twice and nobody gets in after closing.
       await tx.$queryRaw`SELECT id FROM "Event" WHERE id = ${eventId}::uuid FOR UPDATE`;
@@ -85,23 +123,8 @@ export class RegistrationsService {
           questions,
         },
       });
-      const confirmed = {
-        code: registration.code,
-        name: registration.name,
-        email: registration.email,
-        ticket: ticket.name,
-      };
-      return { event, confirmed };
+      return { event, ticket, registration };
     });
-
-    await this.sendConfirmation(confirmed.email, {
-      ...confirmed,
-      eventName: event.name,
-      startsAt: event.startsAt,
-      place: event.location,
-      eventUrl: this.appUrl + publicPath(organization, event.slug),
-    });
-    return confirmed;
   }
 
   // Same rules the page shows, checked again.

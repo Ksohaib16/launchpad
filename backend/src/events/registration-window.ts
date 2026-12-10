@@ -11,9 +11,7 @@ interface RegistrationDates {
   registrationClosesAt: Date | null;
 }
 
-// Registration opens before the event starts, closes after it opens, and
-// closes by the time the event ends. With no closing time it closes when
-// the event starts.
+// No closing time = closes when the event starts.
 export function registrationWindowIssues(
   event: EventTimes,
   { registrationOpensAt: opens, registrationClosesAt }: RegistrationDates,

@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowLeftIcon, InfoIcon } from "lucide-react";
+import { ArrowLeftIcon } from "lucide-react";
 import Link from "next/link";
+import { Notice } from "@/components/notice";
 import { RegistrationConfirmed } from "@/components/registration/registration-confirmed";
 import {
   RegistrationForm,
@@ -9,7 +10,6 @@ import {
 } from "@/components/registration/registration-form";
 import { EventSummary } from "@/components/landing/blocks/event-info";
 import { LandingShell } from "@/components/landing/landing-shell";
-import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { closedMessage } from "@/lib/tickets";
 import type { OrgEvent } from "@/types/event";
@@ -34,8 +34,6 @@ export function RegisterPage({
   registered?: Registration | null;
   onSubmit: SubmitRegistration;
 }) {
-  const closedNote = closedMessage(event);
-
   return (
     <LandingShell root={theme}>
       <div className="mx-auto flex min-h-full max-w-xl flex-col gap-8 px-6 py-16">
@@ -63,7 +61,6 @@ export function RegisterPage({
               <RegistrationArea
                 event={event}
                 preview={preview}
-                closedNote={closedNote}
                 onSubmit={onSubmit}
               />
             )}
@@ -78,22 +75,17 @@ export function RegisterPage({
 function RegistrationArea({
   event,
   preview,
-  closedNote,
   onSubmit,
 }: {
   event: OrgEvent;
   preview: boolean;
-  closedNote: string | null;
   onSubmit: SubmitRegistration;
 }) {
+  const closedNote = closedMessage(event);
+
   return (
     <>
-      {closedNote && (
-        <Alert>
-          <InfoIcon />
-          <AlertTitle>{closedNote}</AlertTitle>
-        </Alert>
-      )}
+      {closedNote && <Notice text={closedNote} />}
       {(preview || !closedNote) && (
         <RegistrationForm
           tickets={event.tickets}

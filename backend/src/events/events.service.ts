@@ -175,20 +175,14 @@ export class EventsService {
     image: EventImage,
     key: string,
   ) {
-    const event = await this.findDraft(userId, id).catch(async (error) => {
-      await this.disk.delete(key);
-      throw error;
-    });
+    const event = await this.findDraftForUpload(userId, id, key);
     const updated = await this.updateAndRespond(id, { [image]: key });
     await this.deleteFiles(event[image]);
     return updated;
   }
 
   async addGalleryImage(userId: string, id: string, key: string) {
-    const event = await this.findDraft(userId, id).catch(async (error) => {
-      await this.disk.delete(key);
-      throw error;
-    });
+    const event = await this.findDraftForUpload(userId, id, key);
     if (event.galleryKeys.length >= MAX_GALLERY_IMAGES) {
       await this.disk.delete(key);
       throw new BadRequestException(
@@ -255,6 +249,16 @@ export class EventsService {
       throw new ConflictException(locked);
     }
     return event;
+  }
+
+  // The file is already uploaded, so delete it if the event can't take it.
+  private async findDraftForUpload(userId: string, id: string, key: string) {
+    try {
+      return await this.findDraft(userId, id);
+    } catch (error) {
+      await this.disk.delete(key);
+      throw error;
+    }
   }
 
   private async findActive(userId: string, id: string) {

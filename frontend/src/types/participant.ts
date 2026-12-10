@@ -11,6 +11,8 @@ export interface Participant {
   // Questions as they were at registration.
   questions: FormField[];
   createdAt: string;
+  // Null until checked in at the door.
+  checkedInAt: string | null;
   ticket: { name: string };
 }
 
@@ -21,6 +23,8 @@ export interface ParticipantFilters {
   // "yyyy-MM-dd". Empty = no limit.
   from: string;
   to: string;
+  // Empty = everyone.
+  checkedIn: "" | "yes" | "no";
 }
 
 export interface DayCount {

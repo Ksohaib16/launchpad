@@ -7,6 +7,7 @@ interface CsvRegistration {
   phone: string;
   ticket: { name: string };
   createdAt: Date;
+  checkedInAt: Date | null;
   answers: unknown;
   questions: unknown;
 }
@@ -51,6 +52,7 @@ export function participantsCsv(
     'Phone',
     'Ticket',
     'Registered at',
+    'Checked in at',
     ...columns.values(),
   ];
   const lines = rows.map((row) => {
@@ -62,6 +64,7 @@ export function participantsCsv(
       row.phone,
       row.ticket.name,
       formatDate(row.createdAt),
+      row.checkedInAt ? formatDate(row.checkedInAt) : '',
       ...[...columns.keys()].map((id) => answerText(answers[id])),
     ];
   });

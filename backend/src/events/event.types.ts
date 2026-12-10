@@ -14,7 +14,6 @@ export type EventResponse = Omit<Event, EventImage | 'galleryKeys'> & {
   seatsLeft: number;
   // Null = open.
   closedReason: ClosedReason | null;
-  // The reason in words.
   closedMessage: string | null;
   // Null = can publish.
   publishBlocker: string | null;

@@ -30,6 +30,13 @@ export const hasEnded = (event: Event) => event.endsAt <= new Date();
 export const publicPath = (organization: string, event: string) =>
   `/event/${organization}/${event}`;
 
+// The link in a ticket's QR code. The frontend has a page at this path.
+export const checkInPath = (registrationId: string) =>
+  `/check-in/${registrationId}`;
+
+export const checkInBlocker = (status: EventStatus) =>
+  status === EventStatus.CANCELLED ? CLOSED_MESSAGES.cancelled : null;
+
 // No closing time = closes when the event starts.
 export const registrationClosesAt = (
   event: Pick<Event, 'registrationClosesAt' | 'startsAt'>,

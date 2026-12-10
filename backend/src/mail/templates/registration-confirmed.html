@@ -6,8 +6,9 @@
   When: {{ when }}<br />
   Where: {{ place }}
 </p>
-<p><a href="{{ eventUrl }}">See the event page</a></p>
+<p>Show this QR code at the door:</p>
 <p>
-  Keep this email. Show your registration ID if you're asked for it at the
-  event.
+  <img src="cid:qr-code" alt="Your ticket QR code" width="200" height="200" />
 </p>
+<p><a href="{{ eventUrl }}">See the event page</a></p>
+<p>Keep this email. You'll need the QR code at the door.</p>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { afterLoginPath } from "@/lib/login-redirect";
 import type { SignUpInput } from "@/schemas/auth.schema";
 import * as authService from "@/services/auth.service";
 
@@ -33,12 +34,13 @@ export function useSignUp() {
 export function useLogin() {
   const queryClient = useQueryClient();
   const router = useRouter();
+  const next = useSearchParams().get("next");
 
   return useMutation({
     mutationFn: authService.login,
     onSuccess: (user) => {
       queryClient.setQueryData(meKey, user);
-      router.push("/dashboard");
+      router.push(afterLoginPath(next));
     },
   });
 }

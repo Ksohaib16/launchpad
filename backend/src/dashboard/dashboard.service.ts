@@ -36,7 +36,6 @@ export class DashboardService {
       [
         this.prisma.event.count({ where: upcoming }),
         this.prisma.event.count({ where: past }),
-        // Active: published and not ended yet.
         this.prisma.event.count({
           where: { ...upcoming, status: EventStatus.PUBLISHED },
         }),

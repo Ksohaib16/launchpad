@@ -170,23 +170,25 @@ enum RegistrationStatus {
 
 // One person's registration for an event, with everything they submitted.
 model Registration {
-  id        String             @id @default(uuid()) @db.Uuid
+  id          String             @id @default(uuid()) @db.Uuid
   // The short code people see and quote, like "K7QM-29XD".
-  code      String             @unique
-  eventId   String             @db.Uuid
-  event     Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  ticketId  String             @db.Uuid
-  ticket    TicketCategory     @relation(fields: [ticketId], references: [id], onDelete: Cascade)
-  name      String
-  email     String
-  phone     String
+  code        String             @unique
+  eventId     String             @db.Uuid
+  event       Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  ticketId    String             @db.Uuid
+  ticket      TicketCategory     @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  name        String
+  email       String
+  phone       String
   // Answers to the event's own questions, by question id.
-  answers   Json               @default("{}")
+  answers     Json               @default("{}")
   // The questions as they were when this person registered, so later
   // changes to the form don't change what their answers mean.
-  questions Json               @default("[]")
-  status    RegistrationStatus @default(CONFIRMED)
-  createdAt DateTime           @default(now())
+  questions   Json               @default("[]")
+  status      RegistrationStatus @default(CONFIRMED)
+  createdAt   DateTime           @default(now())
+  // When the organizer scanned their QR code at the door.
+  checkedInAt DateTime?
 
   // One registration per email for each event.
   @@unique([eventId, email])

@@ -38,4 +38,6 @@ export interface Registration {
   email: string;
   // The ticket type's name.
   ticket: string;
+  // A PNG data URL, holding the check-in link for the door.
+  qrCode: string;
 }

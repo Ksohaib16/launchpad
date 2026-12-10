@@ -7,5 +7,6 @@ export const participantsQuerySchema = z.object({
   ticketId: z.uuid().optional(),
   from: dateTime.optional(),
   to: dateTime.optional(),
+  checkedIn: z.enum(['yes', 'no']).optional(),
 });
 export type ParticipantsQuery = z.infer<typeof participantsQuerySchema>;

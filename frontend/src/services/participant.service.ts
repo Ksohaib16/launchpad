@@ -7,10 +7,17 @@ import type {
 } from "@/types/participant";
 
 // Days in the browser's time zone; `to` includes the whole day.
-function filterParams({ search, ticketId, from, to }: ParticipantFilters) {
+function filterParams({
+  search,
+  ticketId,
+  from,
+  to,
+  checkedIn,
+}: ParticipantFilters) {
   const params = new URLSearchParams();
   if (search) params.set("search", search);
   if (ticketId) params.set("ticketId", ticketId);
+  if (checkedIn) params.set("checkedIn", checkedIn);
   if (from) params.set("from", parseISO(from).toISOString());
   if (to) params.set("to", addDays(parseISO(to), 1).toISOString());
   return params;
