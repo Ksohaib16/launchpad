@@ -1,0 +1,32 @@
+name: Deploy backend
+
+on:
+  push:
+    branches: [main]
+    paths: [backend/**, .github/workflows/backend.yml]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      # Dev dependencies stay: start:prod runs `prisma migrate deploy`.
+      - run: npm ci
+      - run: npm run build
+
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: launchpad-api-9dbf2b
+          publish-profile: ${{ secrets.AZURE_PUBLISH_PROFILE }}
+          package: backend
