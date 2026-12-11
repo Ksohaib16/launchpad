@@ -49,7 +49,7 @@ function BasicsStep({ control }: StepProps) {
         control={control}
         name="name"
         label="Event name"
-        placeholder="TechFest 2027"
+        placeholder="DevSprint 2027"
       />
       <SelectField
         control={control}

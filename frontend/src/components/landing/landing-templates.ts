@@ -422,11 +422,11 @@ interface Template {
 const TEMPLATES: Template[] = [
   {
     name: "Spotlight",
-    description: "Dark and calm, like a Luma page.",
+    description: "Deep navy with a bold title and a warm accent.",
     theme: {
-      background: "#26282c",
-      text: "#f4f4f5",
-      accentColor: "#ffffff",
+      background: "#0f1b2d",
+      text: "#eef2f7",
+      accentColor: "#f59e0b",
       font: "sans",
     },
     blocks: spotlight,
