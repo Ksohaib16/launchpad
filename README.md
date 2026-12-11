@@ -4,14 +4,17 @@ LaunchPad lets an organization sign up, create events, build a landing page for 
 
 - Live app: https://launchpad-eight-lemon.vercel.app
 - API: https://launchpad-api-9dbf2b.azurewebsites.net
+- Demo video: https://youtu.be/wz1uEVSLyi8
+
+The backend runs on a free plan that sleeps when idle, so the first request can take up to a minute.
 
 ## Test account
 
-| Role         | Email  | Password |
-| ------------ | ------ | -------- |
-| Organization | `TODO` | `TODO`   |
+| Role         | Email                         | Password      |
+| ------------ | ----------------------------- | ------------- |
+| Organization | `1234sohaibk+demo2@gmail.com` | `demodemo123` |
 
-There is no admin account. The admin panel is not built (see [Skipped](#skipped)).
+This account has a published event, "Dev sprint 2027", with a registration.
 
 ## Tech stack
 
@@ -142,66 +145,54 @@ erDiagram
     }
 ```
 
-Design notes:
-
-- An organization is one `User` row. Its `slug` forms the first part of public links.
-- Every event query filters by the session's user id, so one organization can't read or change another's data. Requests for another organization's records return 404.
-- `formFields` and `LandingPage.content` are JSON because each event defines its own shape. Zod validates both on the server before saving.
-- A registration stores a copy of the form questions, so editing the form later doesn't change what old answers mean.
-- `TicketCategory.taken` counts booked seats. Registering locks the event row inside a transaction, so two people can't book the last seat at the same moment.
-- `@@unique([eventId, email])` allows one registration per email per event.
 
 ## Features
 
 ### Done
 
-- **Sign-up and login:** organization name, email, phone, password, logo and description. Each organization sees only its own events and registrations, and the server enforces it.
-- **Dashboard:** total, active and registration counts, upcoming and past events, recent registrations, and a create-event shortcut.
-- **Event creation:** a step-by-step form with every listed field, banner, logo and up to 5 gallery images.
-- **Landing page builder:** drag-and-drop blocks (headings, text, buttons, images, sections, grids, event details, contact, gallery), 3 templates plus "create your own", colours and fonts, and a preview before publishing.
-- **Registration form builder:** all listed field types, required or optional, options for choice fields, email and phone checks, and min/max rules. The form appears on the public page.
-- **Tickets and capacity:** several ticket categories, seats per category, an event-wide limit, open and close dates, seats left on the public page, and automatic closing when full or past the close date.
-- **Publishing:** readable links like `/event/<organization>/<event>`. Organizers can publish, unpublish and close registrations.
-- **Registration:** saves every answer, gives a short ID like `K7QM-29XD`, shows a confirmation page and sends a confirmation email.
-- **Event dashboard:** totals, per-ticket counts and seats left, a registrations-over-time chart, participant search, filters by ticket, check-in and date, details for each person, and CSV export.
-- **Event actions:** edit details, page, form and tickets, close registrations, publish or unpublish, cancel (emails everyone) or delete (only without registrations).
-- **UI:** works on phones, tablets and desktops, validates on client and server, and shows loading, empty and error states.
+- [x] **Sign-up and login:** organization name, email, phone, password, logo and description. Each organization sees only its own events and registrations, and the server enforces it.
+- [x] **Dashboard:** total, active and registration counts, upcoming and past events, recent registrations, and a create-event shortcut.
+- [x] **Event creation:** a step-by-step form with every listed field, banner, logo and up to 5 gallery images.
+- [x] **Landing page builder:** drag-and-drop blocks (headings, text, buttons, images, sections, grids, event details, contact, gallery), 3 templates plus "create your own", colours and fonts, and a preview before publishing.
+- [x] **Registration form builder:** all listed field types, required or optional, options for choice fields, email and phone checks, and min/max rules. The form appears on the public page.
+- [x] **Tickets and capacity:** several ticket categories, seats per category, an event-wide limit, open and close dates, seats left on the public page, and automatic closing when full or past the close date.
+- [x] **Publishing:** readable links like `/event/<organization>/<event>`. Organizers can publish, unpublish and close registrations.
+- [x] **Registration:** saves every answer, gives a short ID like `K7QM-29XD`, shows a confirmation page and sends a confirmation email.
+- [x] **Event dashboard:** totals, per-ticket counts and seats left, a registrations-over-time chart, participant search, filters by ticket, check-in and date, details for each person, and CSV export.
+- [x] **Event actions:** edit details, page, form and tickets, close registrations, publish or unpublish, cancel (emails everyone) or delete (only without registrations).
+- [x] **UI:** works on phones, tablets and desktops, validates on client and server, and shows loading, empty and error states.
 
 ### Bonus done
 
-- Drag-and-drop page builder
-- 3 page templates
-- Several event images
-- QR ticket on the confirmation page and in the email
-- Check-in at the door by scanning the QR code
-- Registrations-over-time chart
-- Min/max length and number range rules on form fields
+- [x] Drag-and-drop page builder
+- [x] 3 page templates
+- [x] Several event images
+- [x] QR ticket on the confirmation page and in the email
+- [x] Check-in at the door by scanning the QR code
+- [x] Registrations-over-time chart
+- [x] Min/max length and number range rules on form fields
 
 ### Added beyond the brief
 
-- Sessions stored in Postgres, with a random id in a `__Host-` cookie. Logout ends the session at once.
 - CSRF protection on every request that changes data.
-- Every route needs a login unless marked `@Public()`.
 - Rate limit of 10 requests a minute per visitor on login, sign-up, forgot password and public registration.
 - Forgot and reset password by email.
 - Several landing pages per event, with one marked live. The live page of a published event is locked.
 - Cancelling an event emails everyone registered.
 - CSV export guards against spreadsheet formulas in answers.
 - Dark mode.
-- Automatic backend deploys through GitHub Actions.
 
 ### Skipped
 
-- **Admin panel (bonus):** I ran out of time. I chose to finish and test the core modules instead of adding a half-done admin area. My plan: an `isAdmin` flag on the user, an admin-only guard, API routes to list organizations and events with platform totals, a `disabled` flag that blocks an organization's login and hides its events, and a `TAKEN_DOWN` event status that public pages treat as not found.
-- **Promotional video link (bonus).**
-- **File upload field in the registration form (bonus).**
+- [ ] **Admin panel (bonus):** I ran out of time. I chose to finish and test the core modules instead of adding a half-done admin area. My plan: an `isAdmin` flag on the user, an admin-only guard, API routes to list organizations and events with platform totals, a `disabled` flag that blocks an organization's login and hides its events, and a `TAKEN_DOWN` event status that public pages treat as not found.
+- [ ] **Promotional video link (bonus).**
+- [ ] **File upload field in the registration form (bonus).**
 
 ## Known issues
 
 - The backend runs on Azure's free plan. It sleeps when idle, so the first request after a while can take up to a minute.
 - Uploaded images live on the App Service disk. They survive redeploys, but a larger setup would use object storage like S3.
 - The page editor needs a tablet or computer. On phones it asks for a bigger screen.
-- Someone calling the API directly, without going through the frontend, can fake the forwarded IP header and get around the rate limit. A CAPTCHA would close this.
 
 ## Decisions I made
 
@@ -210,6 +201,5 @@ Design notes:
 - If an event has no registration close date, registration closes when the event starts. Without an open date, it opens when the event is published.
 - One email can register once per event.
 - Published events are locked. To edit one, the organizer unpublishes it first.
-- Event times in emails use one time zone (`TIME_ZONE`, India by default).
 - Cancelled events keep their public page, which shows that the event was cancelled.
 - Uploaded images are public, so the landing page can show them.
