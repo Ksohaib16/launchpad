@@ -1,10 +1,8 @@
 "use client";
 
 import { CalendarPlusIcon } from "lucide-react";
-import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { EventRow } from "@/components/events/event-row";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEvents } from "@/hooks/use-events";
 import type { OrgEvent } from "@/types/event";
@@ -35,11 +33,7 @@ export function NoEvents() {
       icon={<CalendarPlusIcon />}
       title="No events yet"
       description="Create your first event to start building its page and collecting registrations."
-    >
-      <Button nativeButton={false} render={<Link href="/events/new" />}>
-        New event
-      </Button>
-    </EmptyState>
+    />
   );
 }
 
