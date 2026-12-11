@@ -1,5 +1,13 @@
-import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { CurrentUser, Public } from '@nestjs/authentication';
+import { ClientIpThrottlerGuard } from '../common/client-ip-throttler.guard.js';
 import type { PublicUser } from '../users/user.types.js';
 import {
   forgotPasswordSchema,
@@ -18,12 +26,14 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Public()
+  @UseGuards(ClientIpThrottlerGuard)
   @Post('signup')
   signUp(@Body({ schema: signUpSchema }) body: SignUpDto) {
     return this.authService.signUp(body);
   }
 
   @Public()
+  @UseGuards(ClientIpThrottlerGuard)
   @Post('login')
   @HttpCode(200)
   login(@Body({ schema: loginSchema }) body: LoginDto) {
@@ -38,6 +48,7 @@ export class AuthController {
   }
 
   @Public()
+  @UseGuards(ClientIpThrottlerGuard)
   @Post('password/forgot')
   @HttpCode(202)
   forgotPassword(

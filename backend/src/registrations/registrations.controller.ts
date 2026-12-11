@@ -1,5 +1,6 @@
-import { Body, Controller, Param, Post } from '@nestjs/common';
+import { Body, Controller, Param, Post, UseGuards } from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
+import { ClientIpThrottlerGuard } from '../common/client-ip-throttler.guard.js';
 import { registerSchema, type RegisterDto } from './registrations.schemas.js';
 import { RegistrationsService } from './registrations.service.js';
 
@@ -9,6 +10,7 @@ export class RegistrationsController {
   constructor(private readonly registrationsService: RegistrationsService) {}
 
   @Public()
+  @UseGuards(ClientIpThrottlerGuard)
   @Post()
   register(
     @Param('organization') organization: string,

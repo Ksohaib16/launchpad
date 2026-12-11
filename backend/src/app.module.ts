@@ -3,6 +3,7 @@ import { APP_PIPE } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { StorageModule } from '@nestjs/storage';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { z } from 'zod';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -34,6 +35,8 @@ import { UsersModule } from './users/users.module.js';
         STORAGE_ROOT: z.string().default('storage/public'),
       }),
     }),
+    // Used by ClientIpThrottlerGuard on the open routes: 10 requests a minute.
+    ThrottlerModule.forRoot({ throttlers: [{ ttl: 60_000, limit: 10 }] }),
     EmailModule,
     AuthenticationModule.forRootAsync({
       inject: [ConfigService],
